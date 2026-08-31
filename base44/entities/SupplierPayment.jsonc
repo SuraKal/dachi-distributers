@@ -1,0 +1,42 @@
+{
+  "name": "SupplierPayment",
+  "type": "object",
+  "properties": {
+    "supplier_id": {
+      "type": "string",
+      "title": "Supplier",
+    },
+    "supplier_name": {
+      "type": "string",
+      "title": "Supplier Name",
+    },
+    "amount": {
+      "type": "number",
+      "title": "Amount",
+    },
+    "method": {
+      "type": "string",
+      "title": "Method",
+      "enum": ["cash", "transfer"],
+      "default": "cash",
+    },
+    "reference_number": {
+      "type": "string",
+      "title": "Transaction Reference",
+    },
+    "proof_url": {
+      "type": "string",
+      "title": "Proof URL",
+    },
+    "note": {
+      "type": "string",
+      "title": "Note",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+  },
+  "required": ["supplier_id", "amount", "method", "date"],
+}

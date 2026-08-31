@@ -1,0 +1,25 @@
+{
+  "name": "Supplier",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Name",
+    },
+    "phone": {
+      "type": "string",
+      "title": "Phone",
+    },
+    "premium": {
+      "type": "boolean",
+      "title": "Premium",
+      "default": false,
+    },
+    "payable_balance": {
+      "type": "number",
+      "title": "Payable Balance",
+      "default": 0,
+    },
+  },
+  "required": ["name", "phone"],
+}

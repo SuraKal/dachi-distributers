@@ -1,0 +1,68 @@
+{
+  "name": "Return",
+  "type": "object",
+  "properties": {
+    "dispatch_id": {
+      "type": "string",
+      "title": "Dispatch",
+    },
+    "from_name": {
+      "type": "string",
+      "title": "From",
+    },
+    "to_name": {
+      "type": "string",
+      "title": "To",
+    },
+    "from_type": {
+      "type": "string",
+      "title": "From Type",
+      "enum": [
+        "admin",
+        "sales_manager",
+        "sales_agent",
+        "individual_distributor",
+      ],
+    },
+    "to_type": {
+      "type": "string",
+      "title": "To Type",
+      "enum": [
+        "admin",
+        "sales_manager",
+        "sales_agent",
+        "individual_distributor",
+      ],
+    },
+    "from_user_id": {
+      "type": "string",
+      "title": "From User",
+    },
+    "to_user_id": {
+      "type": "string",
+      "title": "To User",
+    },
+    "product_id": {
+      "type": "string",
+      "title": "Product",
+    },
+    "product_name": {
+      "type": "string",
+      "title": "Product Name",
+    },
+    "quantity": {
+      "type": "number",
+      "title": "Quantity",
+    },
+    "reason": {
+      "type": "string",
+      "title": "Reason",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+  },
+  "required": ["product_id", "quantity", "date"],
+}

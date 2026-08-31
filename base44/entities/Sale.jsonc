@@ -1,0 +1,94 @@
+{
+  "name": "Sale",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "title": "Sale Code",
+    },
+    "dispatch_id": {
+      "type": "string",
+      "title": "Dispatch",
+    },
+    "seller_id": {
+      "type": "string",
+      "title": "Seller",
+    },
+    "seller_name": {
+      "type": "string",
+      "title": "Seller Name",
+    },
+    "seller_type": {
+      "type": "string",
+      "title": "Seller Type",
+      "enum": ["agent", "individual_distributor"],
+      "default": "agent",
+    },
+    "client_id": {
+      "type": "string",
+      "title": "Client",
+    },
+    "client_name": {
+      "type": "string",
+      "title": "Client Name",
+    },
+    "product_id": {
+      "type": "string",
+      "title": "Product",
+    },
+    "product_name": {
+      "type": "string",
+      "title": "Product Summary",
+    },
+    "quantity": {
+      "type": "number",
+      "title": "Quantity",
+    },
+    "unit_price": {
+      "type": "number",
+      "title": "Unit Price",
+    },
+    "cash_amount": {
+      "type": "number",
+      "title": "Cash Amount",
+      "default": 0,
+    },
+    "credit_amount": {
+      "type": "number",
+      "title": "Credit Amount",
+      "default": 0,
+    },
+    "transfer_amount": {
+      "type": "number",
+      "title": "Transfer Amount",
+      "default": 0,
+    },
+    "transfer_proof_url": {
+      "type": "string",
+      "title": "Transfer Proof URL",
+    },
+    "total_amount": {
+      "type": "number",
+      "title": "Total Amount",
+      "default": 0,
+    },
+    "confirmation_status": {
+      "type": "string",
+      "title": "Confirmation Status",
+      "enum": ["pending", "confirmed", "disputed"],
+      "default": "pending",
+    },
+    "transfer_status": {
+      "type": "string",
+      "title": "Transfer Status",
+      "enum": ["none", "pending", "confirmed"],
+      "default": "none",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+  },
+  "required": ["client_id", "date"],
+}

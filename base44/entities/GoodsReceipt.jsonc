@@ -1,0 +1,59 @@
+{
+  "name": "GoodsReceipt",
+  "type": "object",
+  "properties": {
+    "supplier_id": {
+      "type": "string",
+      "title": "Supplier",
+    },
+    "supplier_name": {
+      "type": "string",
+      "title": "Supplier Name",
+    },
+    "product_id": {
+      "type": "string",
+      "title": "Product",
+    },
+    "product_name": {
+      "type": "string",
+      "title": "Product Name",
+    },
+    "quantity": {
+      "type": "number",
+      "title": "Quantity",
+    },
+    "unit_cost": {
+      "type": "number",
+      "title": "Unit Cost",
+    },
+    "cash_amount": {
+      "type": "number",
+      "title": "Cash Amount",
+      "default": 0,
+    },
+    "credit_amount": {
+      "type": "number",
+      "title": "Credit Amount",
+      "default": 0,
+    },
+    "transfer_amount": {
+      "type": "number",
+      "title": "Transfer Amount",
+      "default": 0,
+    },
+    "transfer_reference": {
+      "type": "string",
+      "title": "Transfer Transaction Number",
+    },
+    "evidence_url": {
+      "type": "string",
+      "title": "Evidence File URL",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+  },
+  "required": ["supplier_id", "product_id", "quantity", "unit_cost", "date"],
+}

@@ -1,0 +1,269 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Plus } from "lucide-react";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export default function GroupTransfers() {
+  const { user } = useAuth();
+  const me = user?.full_name || user?.email;
+  const { toast } = useToast();
+  const [rows, setRows] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [agents, setAgents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    product_id: "",
+    quantity: 0,
+    selected: [],
+    note: "",
+    date: today(),
+  });
+
+  const load = async () => {
+    setLoading(true);
+    const [g, p, u] = await Promise.all([
+      base44.entities.GroupTransfer.list("-created_date", 200),
+      base44.entities.Product.list(),
+      base44.entities.User.list().catch(() => []),
+    ]);
+    setRows(g);
+    setProducts(p);
+    setAgents(u.filter((x) => x.role === "sales_agent"));
+    setLoading(false);
+  };
+  useEffect(() => {
+    load();
+  }, []);
+
+  const toggleAgent = (id) => {
+    setForm((f) => ({
+      ...f,
+      selected: f.selected.includes(id)
+        ? f.selected.filter((x) => x !== id)
+        : [...f.selected, id],
+    }));
+  };
+
+  const save = async () => {
+    if (!form.product_id) {
+      toast({ title: "Select a product", variant: "destructive" });
+      return;
+    }
+    if (!form.selected.length) {
+      toast({ title: "Select at least one agent", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    try {
+      const product = products.find((p) => p.id === form.product_id);
+      const qty = Number(form.quantity);
+      const names = form.selected
+        .map((id) => agents.find((a) => a.id === id))
+        .map((a) => a?.full_name || a?.email)
+        .filter(Boolean);
+      await base44.entities.GroupTransfer.create({
+        manager_id: user?.id || "",
+        manager_name: me,
+        product_id: form.product_id,
+        product_name: product?.name || "",
+        quantity: qty,
+        agent_ids: form.selected.join(","),
+        agent_names: names.join(", "),
+        note: form.note,
+        date: form.date,
+      });
+      // products leave main inventory
+      await base44.entities.Product.update(product.id, {
+        stock_quantity: Math.max(0, (product.stock_quantity || 0) - qty),
+      });
+      toast({ title: "Group movement recorded" });
+      setOpen(false);
+      setForm({
+        product_id: "",
+        quantity: 0,
+        selected: [],
+        note: "",
+        date: today(),
+      });
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Group Movements
+        </h1>
+        <Button onClick={() => setOpen(true)} className="gap-2">
+          <Plus className="h-4 w-4" /> New Group Movement
+        </Button>
+      </div>
+      <p className="text-sm text-muted-foreground mb-4">
+        Assign products to a group of sales agents who will work and sell
+        together as a team.
+      </p>
+
+      <div className="rounded-xl border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Manager</TableHead>
+              <TableHead>Product</TableHead>
+              <TableHead>Qty</TableHead>
+              <TableHead>Agents</TableHead>
+              <TableHead>Note</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  Loading…
+                </TableCell>
+              </TableRow>
+            ) : rows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No group movements yet.
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell>{r.date}</TableCell>
+                  <TableCell className="font-medium">
+                    {r.manager_name}
+                  </TableCell>
+                  <TableCell>{r.product_name}</TableCell>
+                  <TableCell>{r.quantity}</TableCell>
+                  <TableCell className="max-w-xs">{r.agent_names}</TableCell>
+                  <TableCell className="max-w-xs">{r.note || "—"}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>New Group Movement</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
+            <p className="text-sm text-muted-foreground">
+              Manager: <b>{me}</b>
+            </p>
+            <div className="grid gap-1.5">
+              <Label>Product</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.product_id}
+                onChange={(e) =>
+                  setForm({ ...form, product_id: e.target.value })
+                }
+              >
+                <option value="">Select product</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Quantity</Label>
+              <Input
+                type="number"
+                value={form.quantity}
+                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Sales Agents (group)</Label>
+              <div className="grid gap-2 max-h-44 overflow-y-auto rounded-md border p-3">
+                {agents.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No sales agents found.
+                  </p>
+                ) : (
+                  agents.map((a) => (
+                    <label
+                      key={a.id}
+                      className="flex items-center gap-2 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={form.selected.includes(a.id)}
+                        onChange={() => toggleAgent(a.id)}
+                      />
+                      {a.full_name || a.email}
+                    </label>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Note</Label>
+              <Input
+                value={form.note}
+                onChange={(e) => setForm({ ...form, note: e.target.value })}
+                placeholder="Group purpose / target"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Date</Label>
+              <Input
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button onClick={save} disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

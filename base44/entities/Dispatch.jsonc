@@ -1,0 +1,105 @@
+{
+  "name": "Dispatch",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "title": "Dispatch Code",
+    },
+    "from_user_id": {
+      "type": "string",
+      "title": "From User",
+    },
+    "from_name": {
+      "type": "string",
+      "title": "From Name",
+    },
+    "from_type": {
+      "type": "string",
+      "title": "From Type",
+      "enum": ["admin", "sales_manager"],
+    },
+    "to_user_id": {
+      "type": "string",
+      "title": "To User",
+    },
+    "to_name": {
+      "type": "string",
+      "title": "To Name",
+    },
+    "to_type": {
+      "type": "string",
+      "title": "To Type",
+      "enum": ["sales_manager", "sales_agent"],
+    },
+    "is_group": {
+      "type": "boolean",
+      "title": "Group Dispatch",
+      "default": false,
+    },
+    "agent_ids": {
+      "type": "string",
+      "title": "Agent IDs",
+    },
+    "agent_names": {
+      "type": "string",
+      "title": "Agent Names",
+    },
+    "product_id": {
+      "type": "string",
+      "title": "Product",
+    },
+    "product_name": {
+      "type": "string",
+      "title": "Product Name",
+    },
+    "unit": {
+      "type": "string",
+      "title": "Unit",
+    },
+    "quantity": {
+      "type": "number",
+      "title": "Quantity",
+    },
+    "payment_method": {
+      "type": "string",
+      "title": "Payment Method",
+      "enum": ["cash", "credit", "split", "transfer"],
+      "default": "cash",
+    },
+    "cash_amount": {
+      "type": "number",
+      "title": "Cash Amount",
+      "default": 0,
+    },
+    "credit_amount": {
+      "type": "number",
+      "title": "Credit Amount",
+      "default": 0,
+    },
+    "transfer_reference": {
+      "type": "string",
+      "title": "Transfer Transaction Number",
+    },
+    "proof_url": {
+      "type": "string",
+      "title": "Proof URL",
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": ["pending", "accepted", "rejected", "completed"],
+      "default": "pending",
+    },
+    "note": {
+      "type": "string",
+      "title": "Note",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+  },
+  "required": ["product_id", "quantity", "date"],
+}

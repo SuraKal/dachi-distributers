@@ -1,0 +1,40 @@
+{
+  "name": "ClientPayment",
+  "type": "object",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "title": "Client",
+    },
+    "client_name": {
+      "type": "string",
+      "title": "Client Name",
+    },
+    "amount": {
+      "type": "number",
+      "title": "Amount",
+    },
+    "method": {
+      "type": "string",
+      "title": "Method",
+      "enum": ["cash", "transfer"],
+      "default": "cash",
+    },
+    "proof_url": {
+      "type": "string",
+      "title": "Proof URL",
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": ["pending", "confirmed"],
+      "default": "confirmed",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+  },
+  "required": ["client_id", "amount", "method", "date"],
+}

@@ -1,0 +1,241 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Plus, Check } from "lucide-react";
+import ProofInput from "@/components/ProofInput";
+
+export default function ClientPayments() {
+  const [rows, setRows] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    client_id: "",
+    amount: 0,
+    method: "cash",
+    proof_url: "",
+    date: new Date().toISOString().slice(0, 10),
+  });
+
+  const load = async () => {
+    setLoading(true);
+    const [p, c] = await Promise.all([
+      base44.entities.ClientPayment.list("-created_date", 200),
+      base44.entities.Client.list(),
+    ]);
+    setRows(p);
+    setClients(c);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const client = clients.find((c) => c.id === form.client_id);
+      const amount = Number(form.amount);
+      const isTransfer = form.method === "transfer";
+      const payload = {
+        ...form,
+        amount,
+        client_name: client?.name || "",
+        status: isTransfer ? "pending" : "confirmed",
+      };
+      await base44.entities.ClientPayment.create(payload);
+      // cash confirmed immediately reduces balance
+      if (!isTransfer && amount > 0) {
+        await base44.entities.Client.update(client.id, {
+          balance: Math.max(0, (client.balance || 0) - amount),
+        });
+      }
+      setOpen(false);
+      setForm({
+        client_id: "",
+        amount: 0,
+        method: "cash",
+        proof_url: "",
+        date: new Date().toISOString().slice(0, 10),
+      });
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmPayment = async (row) => {
+    const client = clients.find((c) => c.id === row.client_id);
+    await base44.entities.ClientPayment.update(row.id, { status: "confirmed" });
+    if (client) {
+      await base44.entities.Client.update(client.id, {
+        balance: Math.max(0, (client.balance || 0) - row.amount),
+      });
+    }
+    await load();
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Client Payments
+        </h1>
+        <Button onClick={() => setOpen(true)} className="gap-2">
+          <Plus className="h-4 w-4" /> Record Payment
+        </Button>
+      </div>
+
+      <div className="rounded-xl border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Client</TableHead>
+              <TableHead>Amount</TableHead>
+              <TableHead>Method</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  Loading…
+                </TableCell>
+              </TableRow>
+            ) : rows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No payments recorded.
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell>{r.date}</TableCell>
+                  <TableCell>{r.client_name}</TableCell>
+                  <TableCell>{(r.amount || 0).toLocaleString()}</TableCell>
+                  <TableCell>{r.method}</TableCell>
+                  <TableCell>
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.status === "confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}
+                    >
+                      {r.status}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {r.status === "pending" && (
+                      <button
+                        onClick={() => confirmPayment(r)}
+                        className="inline-flex items-center gap-1 text-xs text-primary underline"
+                      >
+                        <Check className="h-3 w-3" /> confirm proof
+                      </button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Record Client Payment</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-1.5">
+              <Label>Client</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.client_id}
+                onChange={(e) =>
+                  setForm({ ...form, client_id: e.target.value })
+                }
+              >
+                <option value="">Select client</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-1.5">
+                <Label>Amount</Label>
+                <Input
+                  type="number"
+                  value={form.amount}
+                  onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>Method</Label>
+                <select
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={form.method}
+                  onChange={(e) => setForm({ ...form, method: e.target.value })}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="transfer">Transfer</option>
+                </select>
+              </div>
+            </div>
+            <ProofInput
+              label="Proof (receipt / transfer slip — link or file)"
+              value={form.proof_url}
+              onChange={(url) => setForm({ ...form, proof_url: url })}
+            />
+            <div className="grid gap-1.5">
+              <Label>Date</Label>
+              <Input
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button onClick={save} disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

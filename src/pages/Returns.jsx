@@ -1,0 +1,342 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Plus } from "lucide-react";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export default function Returns() {
+  const { toast } = useToast();
+  const [rows, setRows] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [dispatches, setDispatches] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    from_user_id: "",
+    from_type: "sales_agent",
+    to_user_id: "",
+    to_type: "admin",
+    product_id: "",
+    quantity: 0,
+    reason: "",
+    dispatch_id: "",
+    date: today(),
+  });
+
+  const load = async () => {
+    setLoading(true);
+    const [r, p, u, dis] = await Promise.all([
+      base44.entities.Return.list("-created_date", 200),
+      base44.entities.Product.list(),
+      base44.entities.User.list().catch(() => []),
+      base44.entities.Dispatch.list("-created_date", 200),
+    ]);
+    setRows(r);
+    setProducts(p);
+    setUsers(u);
+    setDispatches(dis);
+    setLoading(false);
+  };
+  useEffect(() => {
+    load();
+  }, []);
+
+  const userName = (id) => {
+    const u = users.find((x) => x.id === id);
+    return u?.full_name || u?.email || "";
+  };
+
+  const save = async () => {
+    if (!form.product_id) {
+      toast({ title: "Select a product", variant: "destructive" });
+      return;
+    }
+    if (!form.from_user_id || !form.to_user_id) {
+      toast({ title: "Select from and to users", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    try {
+      const product = products.find((p) => p.id === form.product_id);
+      const qty = Number(form.quantity);
+      const payload = {
+        from_user_id: form.from_user_id,
+        from_name: userName(form.from_user_id),
+        from_type: form.from_type,
+        to_user_id: form.to_user_id,
+        to_name: userName(form.to_user_id),
+        to_type: form.to_type,
+        product_id: form.product_id,
+        product_name: product?.name || "",
+        quantity: qty,
+        reason: form.reason,
+        dispatch_id: form.dispatch_id || "",
+        date: form.date,
+      };
+      await base44.entities.Return.create(payload);
+      if (form.to_type === "admin") {
+        await base44.entities.Product.update(product.id, {
+          stock_quantity: (product.stock_quantity || 0) + qty,
+        });
+      }
+      toast({ title: "Return recorded" });
+      setOpen(false);
+      setForm({
+        from_user_id: "",
+        from_type: "sales_agent",
+        to_user_id: "",
+        to_type: "admin",
+        product_id: "",
+        quantity: 0,
+        reason: "",
+        dispatch_id: "",
+        date: today(),
+      });
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Returns</h1>
+        <Button onClick={() => setOpen(true)} className="gap-2">
+          <Plus className="h-4 w-4" /> Record Return
+        </Button>
+      </div>
+
+      <div className="rounded-xl border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>From</TableHead>
+              <TableHead>To</TableHead>
+              <TableHead>Dispatch</TableHead>
+              <TableHead>Product</TableHead>
+              <TableHead>Qty</TableHead>
+              <TableHead>Reason</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  Loading…
+                </TableCell>
+              </TableRow>
+            ) : rows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No returns recorded.
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell>{r.date}</TableCell>
+                  <TableCell>
+                    {r.from_name}{" "}
+                    <span className="text-xs text-muted-foreground">
+                      ({r.from_type})
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    {r.to_name}{" "}
+                    <span className="text-xs text-muted-foreground">
+                      ({r.to_type})
+                    </span>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {dispatches.find((x) => x.id === r.dispatch_id)?.code ||
+                      "—"}
+                  </TableCell>
+                  <TableCell>{r.product_name}</TableCell>
+                  <TableCell>{r.quantity}</TableCell>
+                  <TableCell className="max-w-xs">{r.reason}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Record Return</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-1.5">
+                <Label>From User</Label>
+                <select
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={form.from_user_id}
+                  onChange={(e) =>
+                    setForm({ ...form, from_user_id: e.target.value })
+                  }
+                >
+                  <option value="">Select user</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.full_name || u.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label>From Type</Label>
+                <select
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={form.from_type}
+                  onChange={(e) =>
+                    setForm({ ...form, from_type: e.target.value })
+                  }
+                >
+                  <option value="admin">Admin</option>
+                  <option value="sales_manager">Sales Manager</option>
+                  <option value="sales_agent">Sales Agent</option>
+                  <option value="individual_distributor">
+                    Individual Distributor
+                  </option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-1.5">
+                <Label>To User</Label>
+                <select
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={form.to_user_id}
+                  onChange={(e) =>
+                    setForm({ ...form, to_user_id: e.target.value })
+                  }
+                >
+                  <option value="">Select user</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.full_name || u.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label>To Type</Label>
+                <select
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={form.to_type}
+                  onChange={(e) =>
+                    setForm({ ...form, to_type: e.target.value })
+                  }
+                >
+                  <option value="admin">Admin</option>
+                  <option value="sales_manager">Sales Manager</option>
+                  <option value="sales_agent">Sales Agent</option>
+                  <option value="individual_distributor">
+                    Individual Distributor
+                  </option>
+                </select>
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Product</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.product_id}
+                onChange={(e) =>
+                  setForm({ ...form, product_id: e.target.value })
+                }
+              >
+                <option value="">Select product</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Dispatch (optional)</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.dispatch_id}
+                onChange={(e) =>
+                  setForm({ ...form, dispatch_id: e.target.value })
+                }
+              >
+                <option value="">No dispatch</option>
+                {dispatches.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.code} — {x.product_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Quantity</Label>
+              <Input
+                type="number"
+                value={form.quantity}
+                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Reason</Label>
+              <Input
+                value={form.reason}
+                onChange={(e) => setForm({ ...form, reason: e.target.value })}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Date</Label>
+              <Input
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button onClick={save} disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

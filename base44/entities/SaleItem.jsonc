@@ -1,0 +1,32 @@
+{
+  "name": "SaleItem",
+  "type": "object",
+  "properties": {
+    "sale_id": {
+      "type": "string",
+      "title": "Sale",
+    },
+    "product_id": {
+      "type": "string",
+      "title": "Product",
+    },
+    "product_name": {
+      "type": "string",
+      "title": "Product Name",
+    },
+    "quantity": {
+      "type": "number",
+      "title": "Quantity",
+    },
+    "unit_price": {
+      "type": "number",
+      "title": "Unit Price",
+    },
+    "line_total": {
+      "type": "number",
+      "title": "Line Total",
+      "default": 0,
+    },
+  },
+  "required": ["sale_id", "product_id", "quantity", "unit_price"],
+}

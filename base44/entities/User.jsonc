@@ -1,0 +1,12 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "title": "Role",
+      "enum": ["admin", "owner", "sales_manager", "sales_agent"],
+      "default": "admin",
+    },
+  },
+}

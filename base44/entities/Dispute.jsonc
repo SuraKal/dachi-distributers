@@ -1,0 +1,54 @@
+{
+  "name": "Dispute",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "title": "Dispute Code",
+    },
+    "dispatch_id": {
+      "type": "string",
+      "title": "Dispatch",
+    },
+    "sale_id": {
+      "type": "string",
+      "title": "Sale",
+    },
+    "client_id": {
+      "type": "string",
+      "title": "Client",
+    },
+    "client_name": {
+      "type": "string",
+      "title": "Client Name",
+    },
+    "distributor_id": {
+      "type": "string",
+      "title": "Distributor",
+    },
+    "distributor_name": {
+      "type": "string",
+      "title": "Distributor Name",
+    },
+    "reason": {
+      "type": "string",
+      "title": "Reason",
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": ["open", "resolved"],
+      "default": "open",
+    },
+    "resolution": {
+      "type": "string",
+      "title": "Resolution",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+  },
+  "required": ["reason", "date"],
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Client",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Name",
+    },
+    "phone": {
+      "type": "string",
+      "title": "Phone",
+    },
+    "type": {
+      "type": "string",
+      "title": "Type",
+      "enum": ["individual", "shop", "supermarket"],
+      "default": "individual",
+    },
+    "credit_limit": {
+      "type": "number",
+      "title": "Credit Limit",
+      "default": 0,
+    },
+    "balance": {
+      "type": "number",
+      "title": "Balance",
+      "default": 0,
+    },
+    "registered_by_id": {
+      "type": "string",
+      "title": "Registered By",
+    },
+  },
+  "required": ["name", "phone", "type"],
+}

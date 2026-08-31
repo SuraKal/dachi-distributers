@@ -1,0 +1,48 @@
+{
+  "name": "GroupTransfer",
+  "type": "object",
+  "properties": {
+    "dispatch_id": {
+      "type": "string",
+      "title": "Dispatch",
+    },
+    "manager_id": {
+      "type": "string",
+      "title": "Manager",
+    },
+    "manager_name": {
+      "type": "string",
+      "title": "Manager Name",
+    },
+    "product_id": {
+      "type": "string",
+      "title": "Product",
+    },
+    "product_name": {
+      "type": "string",
+      "title": "Product Name",
+    },
+    "quantity": {
+      "type": "number",
+      "title": "Quantity",
+    },
+    "agent_ids": {
+      "type": "string",
+      "title": "Agent IDs",
+    },
+    "agent_names": {
+      "type": "string",
+      "title": "Agent Names",
+    },
+    "note": {
+      "type": "string",
+      "title": "Note",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+  },
+  "required": ["product_id", "quantity", "date"],
+}

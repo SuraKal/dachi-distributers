@@ -1,0 +1,54 @@
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Name",
+    },
+    "sku": {
+      "type": "string",
+      "title": "SKU",
+    },
+    "unit_type": {
+      "type": "string",
+      "title": "Unit Type",
+      "enum": [
+        "piece",
+        "kilo",
+        "gram",
+        "liter",
+        "ml",
+        "box",
+        "pack",
+        "carton",
+        "dozen",
+        "other",
+      ],
+      "default": "piece",
+    },
+    "unit_size": {
+      "type": "number",
+      "title": "Unit Size",
+      "default": 1,
+    },
+    "selling_price": {
+      "type": "number",
+      "title": "Selling Price",
+    },
+    "acquisition_cost": {
+      "type": "number",
+      "title": "Acquisition Cost",
+    },
+    "stock_quantity": {
+      "type": "number",
+      "title": "Stock Quantity",
+      "default": 0,
+    },
+    "image_url": {
+      "type": "string",
+      "title": "Image URL",
+    },
+  },
+  "required": ["name", "selling_price"],
+}

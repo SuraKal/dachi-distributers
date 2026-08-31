@@ -1,0 +1,58 @@
+{
+  "name": "DailyReport",
+  "type": "object",
+  "properties": {
+    "agent_id": {
+      "type": "string",
+      "title": "Agent",
+    },
+    "agent_name": {
+      "type": "string",
+      "title": "Agent Name",
+    },
+    "report_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+    "summary": {
+      "type": "string",
+      "title": "Summary",
+    },
+    "sales_count": {
+      "type": "number",
+      "title": "Sales Count",
+      "default": 0,
+    },
+    "total_cash": {
+      "type": "number",
+      "title": "Total Cash",
+      "default": 0,
+    },
+    "total_credit": {
+      "type": "number",
+      "title": "Total Credit",
+      "default": 0,
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": ["submitted", "approved", "rejected", "forwarded"],
+      "default": "submitted",
+    },
+    "manager_notes": {
+      "type": "string",
+      "title": "Manager Notes",
+    },
+    "manager_name": {
+      "type": "string",
+      "title": "Manager Name",
+    },
+    "approved_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Approved Date",
+    },
+  },
+  "required": ["agent_name", "report_date"],
+}

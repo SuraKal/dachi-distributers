@@ -1,0 +1,293 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Plus } from "lucide-react";
+
+export default function Disputes() {
+  const [rows, setRows] = useState([]);
+  const [sales, setSales] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    sale_id: "",
+    reason: "",
+    dispatch_id: "",
+    date: new Date().toISOString().slice(0, 10),
+  });
+  const [resolving, setResolving] = useState(null);
+  const [resolution, setResolution] = useState("");
+  const [query, setQuery] = useState("");
+  const [dispatches, setDispatches] = useState([]);
+  const genCode = (p) =>
+    `${p}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).toUpperCase().slice(2, 6)}`;
+
+  const load = async () => {
+    setLoading(true);
+    const [d, s, dis] = await Promise.all([
+      base44.entities.Dispute.list("-created_date", 200),
+      base44.entities.Sale.list("-created_date", 200),
+      base44.entities.Dispatch.list("-created_date", 200),
+    ]);
+    setRows(d);
+    setSales(s);
+    setDispatches(dis);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const sale = sales.find((s) => s.id === form.sale_id);
+      const payload = {
+        ...form,
+        code: genCode("DSP"),
+        dispatch_id: form.dispatch_id || "",
+        client_id: sale?.client_id || "",
+        client_name: sale?.client_name || "",
+      };
+      await base44.entities.Dispute.create(payload);
+      if (sale) {
+        await base44.entities.Sale.update(sale.id, {
+          confirmation_status: "disputed",
+        });
+      }
+      setOpen(false);
+      setForm({
+        sale_id: "",
+        reason: "",
+        dispatch_id: "",
+        date: new Date().toISOString().slice(0, 10),
+      });
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const resolve = async () => {
+    await base44.entities.Dispute.update(resolving.id, {
+      status: "resolved",
+      resolution,
+    });
+    setResolving(null);
+    setResolution("");
+    await load();
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Disputes</h1>
+        <Button onClick={() => setOpen(true)} className="gap-2">
+          <Plus className="h-4 w-4" /> Open Dispute
+        </Button>
+      </div>
+      <div className="mb-4">
+        <Input
+          placeholder="Filter by code or party…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="max-w-sm"
+        />
+      </div>
+
+      <div className="rounded-xl border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Code</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead>Party</TableHead>
+              <TableHead>Dispatch</TableHead>
+              <TableHead>Reason</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Resolution</TableHead>
+              <TableHead className="text-right">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={8}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  Loading…
+                </TableCell>
+              </TableRow>
+            ) : rows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={8}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No disputes.
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows
+                .filter(
+                  (r) =>
+                    !query ||
+                    (r.code || "")
+                      .toLowerCase()
+                      .includes(query.toLowerCase()) ||
+                    (r.client_name || r.distributor_name || "")
+                      .toLowerCase()
+                      .includes(query.toLowerCase()),
+                )
+                .map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="font-mono text-xs">
+                      {r.code || "—"}
+                    </TableCell>
+                    <TableCell>{r.date}</TableCell>
+                    <TableCell>
+                      {r.client_name || r.distributor_name || "—"}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {dispatches.find((x) => x.id === r.dispatch_id)?.code ||
+                        "—"}
+                    </TableCell>
+                    <TableCell className="max-w-xs">{r.reason}</TableCell>
+                    <TableCell>
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.status === "open" ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800"}`}
+                      >
+                        {r.status}
+                      </span>
+                    </TableCell>
+                    <TableCell className="max-w-xs">
+                      {r.resolution || "—"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {r.status === "open" && (
+                        <button
+                          onClick={() => setResolving(r)}
+                          className="text-xs text-primary underline"
+                        >
+                          resolve
+                        </button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Open Dispute</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-1.5">
+              <Label>Related Sale</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.sale_id}
+                onChange={(e) => setForm({ ...form, sale_id: e.target.value })}
+              >
+                <option value="">Select sale</option>
+                {sales.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.date} — {s.client_name} ({s.product_name})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Dispatch (optional)</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.dispatch_id}
+                onChange={(e) =>
+                  setForm({ ...form, dispatch_id: e.target.value })
+                }
+              >
+                <option value="">No dispatch</option>
+                {dispatches.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.code} — {x.product_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Reason</Label>
+              <Input
+                value={form.reason}
+                onChange={(e) => setForm({ ...form, reason: e.target.value })}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Date</Label>
+              <Input
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button onClick={save} disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!resolving} onOpenChange={(v) => !v && setResolving(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Resolve Dispute</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-1.5">
+              <Label>Resolution</Label>
+              <Input
+                value={resolution}
+                onChange={(e) => setResolution(e.target.value)}
+                placeholder="Admin decision / correction"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button onClick={resolve}>Resolve</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

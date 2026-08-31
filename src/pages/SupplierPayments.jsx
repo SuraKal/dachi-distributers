@@ -1,0 +1,278 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import ProofInput from "@/components/ProofInput";
+import { Plus } from "lucide-react";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export default function SupplierPayments() {
+  const { toast } = useToast();
+  const [rows, setRows] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    supplier_id: "",
+    amount: 0,
+    method: "cash",
+    reference_number: "",
+    proof_url: "",
+    note: "",
+    date: today(),
+  });
+
+  const load = async () => {
+    setLoading(true);
+    const [p, s] = await Promise.all([
+      base44.entities.SupplierPayment.list("-created_date", 200),
+      base44.entities.Supplier.list(),
+    ]);
+    setRows(p);
+    setSuppliers(s);
+    setLoading(false);
+  };
+  useEffect(() => {
+    load();
+  }, []);
+
+  const save = async () => {
+    if (!form.supplier_id) {
+      toast({ title: "Select a supplier", variant: "destructive" });
+      return;
+    }
+    if (Number(form.amount) <= 0) {
+      toast({ title: "Enter an amount", variant: "destructive" });
+      return;
+    }
+    if (form.method === "transfer" && !form.reference_number) {
+      toast({
+        title: "Transfer requires a transaction reference",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSaving(true);
+    try {
+      const supplier = suppliers.find((s) => s.id === form.supplier_id);
+      await base44.entities.SupplierPayment.create({
+        supplier_id: form.supplier_id,
+        supplier_name: supplier?.name || "",
+        amount: Number(form.amount),
+        method: form.method,
+        reference_number: form.reference_number,
+        proof_url: form.proof_url,
+        note: form.note,
+        date: form.date,
+      });
+      // reduce supplier payable balance
+      await base44.entities.Supplier.update(supplier.id, {
+        payable_balance: Math.max(
+          0,
+          (supplier.payable_balance || 0) - Number(form.amount),
+        ),
+      });
+      toast({ title: "Payment recorded" });
+      setOpen(false);
+      setForm({
+        supplier_id: "",
+        amount: 0,
+        method: "cash",
+        reference_number: "",
+        proof_url: "",
+        note: "",
+        date: today(),
+      });
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Supplier Payments
+        </h1>
+        <Button onClick={() => setOpen(true)} className="gap-2">
+          <Plus className="h-4 w-4" /> Record Payment
+        </Button>
+      </div>
+
+      <div className="rounded-xl border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Supplier</TableHead>
+              <TableHead>Amount</TableHead>
+              <TableHead>Method</TableHead>
+              <TableHead>Reference</TableHead>
+              <TableHead>Note</TableHead>
+              <TableHead>Proof</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  Loading…
+                </TableCell>
+              </TableRow>
+            ) : rows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No payments recorded.
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell>{r.date}</TableCell>
+                  <TableCell className="font-medium">
+                    {r.supplier_name}
+                  </TableCell>
+                  <TableCell>{(r.amount || 0).toLocaleString()}</TableCell>
+                  <TableCell>{r.method}</TableCell>
+                  <TableCell>{r.reference_number || "—"}</TableCell>
+                  <TableCell className="max-w-xs">{r.note || "—"}</TableCell>
+                  <TableCell>
+                    {r.proof_url ? (
+                      <a
+                        href={r.proof_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-primary underline"
+                      >
+                        view
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Record Supplier Payment</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2 max-h-[60vh] overflow-y-auto">
+            <div className="grid gap-1.5">
+              <Label>Supplier</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.supplier_id}
+                onChange={(e) =>
+                  setForm({ ...form, supplier_id: e.target.value })
+                }
+              >
+                <option value="">Select supplier</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} (payable:{" "}
+                    {(s.payable_balance || 0).toLocaleString()})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-1.5">
+                <Label>Amount</Label>
+                <Input
+                  type="number"
+                  value={form.amount}
+                  onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>Method</Label>
+                <select
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={form.method}
+                  onChange={(e) => setForm({ ...form, method: e.target.value })}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="transfer">Transfer</option>
+                </select>
+              </div>
+            </div>
+            {form.method === "transfer" && (
+              <div className="grid gap-1.5">
+                <Label>Transaction Reference Number *</Label>
+                <Input
+                  value={form.reference_number}
+                  onChange={(e) =>
+                    setForm({ ...form, reference_number: e.target.value })
+                  }
+                  placeholder="Bank txn number"
+                />
+              </div>
+            )}
+            <ProofInput
+              label="Payment Proof (receipt / transfer slip — link or file)"
+              value={form.proof_url}
+              onChange={(url) => setForm({ ...form, proof_url: url })}
+            />
+            <div className="grid gap-1.5">
+              <Label>Note</Label>
+              <Input
+                value={form.note}
+                onChange={(e) => setForm({ ...form, note: e.target.value })}
+                placeholder="What this payment covers"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Date</Label>
+              <Input
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button onClick={save} disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -1,0 +1,29 @@
+{
+  "name": "IndividualDistributor",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Name",
+    },
+    "phone": {
+      "type": "string",
+      "title": "Phone",
+    },
+    "address": {
+      "type": "string",
+      "title": "Address",
+    },
+    "credit_limit": {
+      "type": "number",
+      "title": "Credit Limit",
+      "default": 0,
+    },
+    "balance": {
+      "type": "number",
+      "title": "Balance",
+      "default": 0,
+    },
+  },
+  "required": ["name", "phone"],
+}

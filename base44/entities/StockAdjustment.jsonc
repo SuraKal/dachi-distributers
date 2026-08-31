@@ -1,0 +1,51 @@
+{
+  "name": "StockAdjustment",
+  "type": "object",
+  "properties": {
+    "product_id": {
+      "type": "string",
+      "title": "Product",
+    },
+    "product_name": {
+      "type": "string",
+      "title": "Product Name",
+    },
+    "quantity_change": {
+      "type": "number",
+      "title": "Quantity Change",
+    },
+    "reason": {
+      "type": "string",
+      "title": "Reason",
+      "enum": [
+        "restock",
+        "return",
+        "damage",
+        "correction",
+        "transfer_in",
+        "transfer_out",
+        "sale",
+        "other",
+      ],
+      "default": "restock",
+    },
+    "source": {
+      "type": "string",
+      "title": "Source",
+    },
+    "reference": {
+      "type": "string",
+      "title": "Reference / Note",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+    "created_by_name": {
+      "type": "string",
+      "title": "Created By",
+    },
+  },
+  "required": ["product_id", "quantity_change", "date"],
+}

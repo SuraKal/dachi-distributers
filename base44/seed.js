@@ -1,0 +1,960 @@
+// Seeder for DistriFlow. Run via the exec sandbox:
+//   const seed = require('./base44/seed.js'); await seed(base44);
+// Clears every business entity (keeps Users) and inserts fresh, up-to-date
+// sample data covering all features: product units + images, stock history,
+// transfer-proof stock transfers, group movements, from/to-user returns,
+// unique sale & dispute codes, link/file proofs, daily reports, etc.
+module.exports = async function seed(base44) {
+  const D = (offset) => {
+    const d = new Date(2026, 7, 30);
+    d.setDate(d.getDate() - offset);
+    return d.toISOString().slice(0, 10);
+  };
+  const pad = (n) => String(n).padStart(4, "0");
+
+  // --- clear all business data (Users are left intact) ---
+  const entitiesToClear = [
+    "Supplier",
+    "Product",
+    "Client",
+    "IndividualDistributor",
+    "GoodsReceipt",
+    "SupplierPayment",
+    "StockAdjustment",
+    "Sale",
+    "SaleItem",
+    "StockTransfer",
+    "GroupTransfer",
+    "Return",
+    "ClientPayment",
+    "Dispute",
+    "DailyReport",
+    "Dispatch",
+  ];
+  for (const name of entitiesToClear) {
+    try {
+      await base44.entities[name].deleteMany({});
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  // --- users (read-only) for returns / group movements / sellers ---
+  const users = await base44.entities.User.list().catch(() => []);
+  const agents = users.filter((u) => u.role === "sales_agent");
+  const managers = users.filter((u) => u.role === "sales_manager");
+  const admins = users.filter((u) => u.role === "admin" || u.role === "owner");
+  const pickUser = (arr, i) =>
+    arr[i % Math.max(1, arr.length)] ||
+    users[i % Math.max(1, users.length)] ||
+    null;
+  const uname = (u) => (u && (u.full_name || u.email)) || "—";
+
+  // --- suppliers ---
+  const suppliers = await base44.entities.Supplier.bulkCreate([
+    {
+      name: "Fresh Farms Co.",
+      phone: "+256700111222",
+      premium: true,
+      payable_balance: 120000,
+    },
+    {
+      name: "Global Grains Ltd",
+      phone: "+256700333444",
+      premium: false,
+      payable_balance: 85000,
+    },
+    {
+      name: "Pure Oil Industries",
+      phone: "+256700555666",
+      premium: true,
+      payable_balance: 200000,
+    },
+    {
+      name: "Daily Dairy Suppliers",
+      phone: "+256700777888",
+      premium: false,
+      payable_balance: 45000,
+    },
+  ]);
+
+  // --- products (unit type + size + image) ---
+  const products = await base44.entities.Product.bulkCreate([
+    {
+      name: "Long Grain Rice",
+      sku: "RICE-5KG",
+      unit_type: "kilo",
+      unit_size: 5,
+      selling_price: 12000,
+      acquisition_cost: 9000,
+      stock_quantity: 480,
+      image_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/59798e00a_generated_image.png",
+    },
+    {
+      name: "Cooking Oil",
+      sku: "OIL-2L",
+      unit_type: "liter",
+      unit_size: 2,
+      selling_price: 8000,
+      acquisition_cost: 6000,
+      stock_quantity: 290,
+      image_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a8143692a_generated_image.png",
+    },
+    {
+      name: "Granulated Sugar",
+      sku: "SUG-1KG",
+      unit_type: "kilo",
+      unit_size: 1,
+      selling_price: 5000,
+      acquisition_cost: 3500,
+      stock_quantity: 760,
+      image_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/62c6780e0_generated_image.png",
+    },
+    {
+      name: "Wheat Flour",
+      sku: "FLR-2KG",
+      unit_type: "kilo",
+      unit_size: 2,
+      selling_price: 6000,
+      acquisition_cost: 4200,
+      stock_quantity: 540,
+      image_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/e326747a5_generated_image.png",
+    },
+    {
+      name: "Packaged Water",
+      sku: "WTR-12PK",
+      unit_type: "carton",
+      unit_size: 12,
+      selling_price: 15000,
+      acquisition_cost: 10000,
+      stock_quantity: 190,
+      image_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a52bd0c20_generated_image.png",
+    },
+    {
+      name: "Detergent Soap",
+      sku: "SOAP-6PK",
+      unit_type: "pack",
+      unit_size: 6,
+      selling_price: 9000,
+      acquisition_cost: 6500,
+      stock_quantity: 380,
+      image_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/91f0870f0_generated_image.png",
+    },
+  ]);
+  const P = (i) => products[i];
+
+  // --- dispatches (admin/manager distribute stock to managers/agents) ---
+  const unitOf = (p) =>
+    `${p.unit_size && p.unit_size !== 1 ? p.unit_size + " " : ""}${p.unit_type || "piece"}`;
+  const grpAgents = agents.length >= 2 ? agents.slice(0, 2) : users.slice(0, 2);
+  const grpAgentIds = grpAgents.map((a) => a.id).join(",");
+  const grpAgentNames = grpAgents.map(uname).join(", ");
+  const dispatches = await base44.entities.Dispatch.bulkCreate([
+    {
+      code: "DCH-0001",
+      from_user_id: (pickUser(admins, 0) || {}).id || "",
+      from_name: uname(pickUser(admins, 0)),
+      from_type: "admin",
+      to_user_id: (pickUser(agents, 0) || {}).id || "",
+      to_name: uname(pickUser(agents, 0)),
+      to_type: "sales_agent",
+      is_group: false,
+      product_id: P(0).id,
+      product_name: P(0).name,
+      unit: unitOf(P(0)),
+      quantity: 80,
+      payment_method: "cash",
+      cash_amount: 960000,
+      credit_amount: 0,
+      status: "accepted",
+      note: "Rice for northern route",
+      date: D(16),
+    },
+    {
+      code: "DCH-0002",
+      from_user_id: (pickUser(admins, 0) || {}).id || "",
+      from_name: uname(pickUser(admins, 0)),
+      from_type: "admin",
+      to_user_id: (pickUser(managers, 0) || {}).id || "",
+      to_name: uname(pickUser(managers, 0)),
+      to_type: "sales_manager",
+      is_group: false,
+      product_id: P(1).id,
+      product_name: P(1).name,
+      unit: unitOf(P(1)),
+      quantity: 60,
+      payment_method: "credit",
+      cash_amount: 0,
+      credit_amount: 480000,
+      status: "accepted",
+      note: "Oil on credit to manager",
+      date: D(14),
+    },
+    {
+      code: "DCH-0003",
+      from_user_id: (pickUser(admins, 0) || {}).id || "",
+      from_name: uname(pickUser(admins, 0)),
+      from_type: "admin",
+      to_user_id: "",
+      to_name: "Group",
+      to_type: "sales_agent",
+      is_group: true,
+      agent_ids: grpAgentIds,
+      agent_names: grpAgentNames,
+      product_id: P(4).id,
+      product_name: P(4).name,
+      unit: unitOf(P(4)),
+      quantity: 100,
+      payment_method: "transfer",
+      cash_amount: 0,
+      credit_amount: 0,
+      transfer_reference: "TXN-DCH-3301",
+      proof_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a52bd0c20_generated_image.png",
+      status: "pending",
+      note: "Group water campaign",
+      date: D(10),
+    },
+    {
+      code: "DCH-0004",
+      from_user_id: (pickUser(managers, 0) || {}).id || "",
+      from_name: uname(pickUser(managers, 0)),
+      from_type: "sales_manager",
+      to_user_id: (pickUser(agents, 1) || {}).id || "",
+      to_name: uname(pickUser(agents, 1)),
+      to_type: "sales_agent",
+      is_group: false,
+      product_id: P(2).id,
+      product_name: P(2).name,
+      unit: unitOf(P(2)),
+      quantity: 40,
+      payment_method: "split",
+      cash_amount: 100000,
+      credit_amount: 100000,
+      status: "completed",
+      note: "Sugar dispatch",
+      date: D(8),
+    },
+  ]);
+  const DCH = (i) => dispatches[i];
+
+  // --- clients ---
+  const clients = await base44.entities.Client.bulkCreate([
+    {
+      name: "Kampala Mini Mart",
+      phone: "+256772100001",
+      type: "shop",
+      credit_limit: 500000,
+      balance: 180000,
+      registered_by_id: (pickUser(agents, 0) || {}).id || "",
+    },
+    {
+      name: "Sarah's Supermarket",
+      phone: "+256772100002",
+      type: "supermarket",
+      credit_limit: 1000000,
+      balance: 420000,
+      registered_by_id: (pickUser(agents, 0) || {}).id || "",
+    },
+    {
+      name: "John Mukasa",
+      phone: "+256772100003",
+      type: "individual",
+      credit_limit: 100000,
+      balance: 35000,
+      registered_by_id: (pickUser(agents, 1) || {}).id || "",
+    },
+    {
+      name: "Nakawa Trading Store",
+      phone: "+256772100004",
+      type: "shop",
+      credit_limit: 300000,
+      balance: 95000,
+      registered_by_id: (pickUser(agents, 1) || {}).id || "",
+    },
+    {
+      name: "Grace Atim",
+      phone: "+256772100005",
+      type: "individual",
+      credit_limit: 80000,
+      balance: 12000,
+      registered_by_id: (pickUser(agents, 2) || {}).id || "",
+    },
+  ]);
+  const C = (i) => clients[i];
+
+  // --- individual distributors ---
+  const distributors = await base44.entities.IndividualDistributor.bulkCreate([
+    {
+      name: "Peter Okello",
+      phone: "+256772200001",
+      address: "Gulu Town",
+      credit_limit: 200000,
+      balance: 60000,
+    },
+    {
+      name: "Mary Akot",
+      phone: "+256772200002",
+      address: "Lira City",
+      credit_limit: 150000,
+      balance: 25000,
+    },
+    {
+      name: "David Opio",
+      phone: "+256772200003",
+      address: "Gulu Market",
+      credit_limit: 180000,
+      balance: 40000,
+    },
+  ]);
+
+  // --- goods receipts (with evidence + transfer reference) ---
+  await base44.entities.GoodsReceipt.bulkCreate([
+    {
+      supplier_id: suppliers[0].id,
+      supplier_name: suppliers[0].name,
+      product_id: P(0).id,
+      product_name: P(0).name,
+      quantity: 200,
+      unit_cost: 9000,
+      cash_amount: 1200000,
+      credit_amount: 600000,
+      transfer_amount: 0,
+      evidence_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/59798e00a_generated_image.png",
+      date: D(20),
+    },
+    {
+      supplier_id: suppliers[2].id,
+      supplier_name: suppliers[2].name,
+      product_id: P(1).id,
+      product_name: P(1).name,
+      quantity: 150,
+      unit_cost: 6000,
+      cash_amount: 0,
+      credit_amount: 0,
+      transfer_amount: 900000,
+      transfer_reference: "TXN-GR-8821",
+      evidence_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a8143692a_generated_image.png",
+      date: D(18),
+    },
+    {
+      supplier_id: suppliers[1].id,
+      supplier_name: suppliers[1].name,
+      product_id: P(2).id,
+      product_name: P(2).name,
+      quantity: 300,
+      unit_cost: 3500,
+      cash_amount: 700000,
+      credit_amount: 350000,
+      transfer_amount: 0,
+      evidence_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/62c6780e0_generated_image.png",
+      date: D(15),
+    },
+    {
+      supplier_id: suppliers[3].id,
+      supplier_name: suppliers[3].name,
+      product_id: P(4).id,
+      product_name: P(4).name,
+      quantity: 120,
+      unit_cost: 10000,
+      cash_amount: 0,
+      credit_amount: 0,
+      transfer_amount: 1200000,
+      transfer_reference: "TXN-GR-9032",
+      evidence_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a52bd0c20_generated_image.png",
+      date: D(10),
+    },
+  ]);
+
+  // --- supplier payments (with proof + reference) ---
+  await base44.entities.SupplierPayment.bulkCreate([
+    {
+      supplier_id: suppliers[0].id,
+      supplier_name: suppliers[0].name,
+      amount: 400000,
+      method: "cash",
+      note: "Partial settlement",
+      date: D(14),
+    },
+    {
+      supplier_id: suppliers[2].id,
+      supplier_name: suppliers[2].name,
+      amount: 600000,
+      method: "transfer",
+      reference_number: "TXN-SP-4471",
+      proof_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a8143692a_generated_image.png",
+      note: "Bank transfer",
+      date: D(9),
+    },
+    {
+      supplier_id: suppliers[1].id,
+      supplier_name: suppliers[1].name,
+      amount: 250000,
+      method: "transfer",
+      reference_number: "TXN-SP-4490",
+      proof_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/62c6780e0_generated_image.png",
+      date: D(5),
+    },
+  ]);
+
+  // --- stock adjustment history (varied reasons per product) ---
+  const adjBase = [
+    {
+      product_id: P(0).id,
+      product_name: P(0).name,
+      quantity_change: 200,
+      reason: "restock",
+      source: suppliers[0].name,
+      reference: "GR-001",
+      date: D(20),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      product_id: P(0).id,
+      product_name: P(0).name,
+      quantity_change: -50,
+      reason: "sale",
+      source: "Sales",
+      reference: "SAL-0001",
+      date: D(12),
+      created_by_name: uname(pickUser(agents, 0)),
+    },
+    {
+      product_id: P(0).id,
+      product_name: P(0).name,
+      quantity_change: -8,
+      reason: "damage",
+      source: "Store",
+      reference: "Damaged in transit",
+      date: D(6),
+      created_by_name: uname(pickUser(managers, 0)),
+    },
+    {
+      product_id: P(0).id,
+      product_name: P(0).name,
+      quantity_change: 10,
+      reason: "correction",
+      source: "Stock count",
+      reference: "Audit fix",
+      date: D(3),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      product_id: P(1).id,
+      product_name: P(1).name,
+      quantity_change: 150,
+      reason: "restock",
+      source: suppliers[2].name,
+      reference: "GR-002",
+      date: D(18),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      product_id: P(1).id,
+      product_name: P(1).name,
+      quantity_change: -30,
+      reason: "transfer_out",
+      source: "To agent",
+      reference: "STF-0001",
+      date: D(8),
+      created_by_name: uname(pickUser(managers, 0)),
+    },
+    {
+      product_id: P(2).id,
+      product_name: P(2).name,
+      quantity_change: 300,
+      reason: "restock",
+      source: suppliers[1].name,
+      reference: "GR-003",
+      date: D(15),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      product_id: P(2).id,
+      product_name: P(2).name,
+      quantity_change: -40,
+      reason: "sale",
+      source: "Sales",
+      reference: "SAL-0003",
+      date: D(7),
+      created_by_name: uname(pickUser(agents, 1)),
+    },
+    {
+      product_id: P(3).id,
+      product_name: P(3).name,
+      quantity_change: 250,
+      reason: "restock",
+      source: suppliers[0].name,
+      reference: "GR-004",
+      date: D(11),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      product_id: P(3).id,
+      product_name: P(3).name,
+      quantity_change: -15,
+      reason: "damage",
+      source: "Store",
+      reference: "Torn bags",
+      date: D(4),
+      created_by_name: uname(pickUser(managers, 0)),
+    },
+    {
+      product_id: P(4).id,
+      product_name: P(4).name,
+      quantity_change: 120,
+      reason: "transfer_in",
+      source: suppliers[3].name,
+      reference: "GR-005",
+      date: D(10),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      product_id: P(5).id,
+      product_name: P(5).name,
+      quantity_change: 200,
+      reason: "restock",
+      source: suppliers[1].name,
+      reference: "GR-006",
+      date: D(9),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      product_id: P(5).id,
+      product_name: P(5).name,
+      quantity_change: -25,
+      reason: "sale",
+      source: "Sales",
+      reference: "SAL-0005",
+      date: D(2),
+      created_by_name: uname(pickUser(agents, 2)),
+    },
+  ];
+  await base44.entities.StockAdjustment.bulkCreate(adjBase);
+
+  // --- sales (with unique codes) ---
+  const salesData = [
+    {
+      code: "SAL-0001",
+      seller: pickUser(agents, 0),
+      client: C(0),
+      items: [{ p: P(0), qty: 10, price: 12000 }],
+      cash: 60000,
+      credit: 60000,
+      transfer: 0,
+      conf: "confirmed",
+      tStatus: "none",
+      date: D(12),
+    },
+    {
+      code: "SAL-0002",
+      seller: pickUser(agents, 1),
+      client: C(1),
+      items: [
+        { p: P(1), qty: 8, price: 8000 },
+        { p: P(2), qty: 5, price: 5000 },
+      ],
+      cash: 0,
+      credit: 0,
+      transfer: 89000,
+      conf: "confirmed",
+      tStatus: "confirmed",
+      tProof:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a8143692a_generated_image.png",
+      date: D(10),
+    },
+    {
+      code: "SAL-0003",
+      seller: pickUser(agents, 1),
+      client: C(3),
+      items: [{ p: P(2), qty: 20, price: 5000 }],
+      cash: 50000,
+      credit: 50000,
+      transfer: 0,
+      conf: "pending",
+      tStatus: "none",
+      date: D(7),
+    },
+    {
+      code: "SAL-0004",
+      seller: pickUser(agents, 0),
+      client: C(2),
+      items: [{ p: P(3), qty: 4, price: 6000 }],
+      cash: 0,
+      credit: 24000,
+      transfer: 0,
+      conf: "confirmed",
+      tStatus: "none",
+      date: D(6),
+    },
+    {
+      code: "SAL-0005",
+      seller: pickUser(agents, 2),
+      client: C(4),
+      items: [{ p: P(5), qty: 6, price: 9000 }],
+      cash: 0,
+      credit: 0,
+      transfer: 54000,
+      conf: "pending",
+      tStatus: "pending",
+      tProof:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/91f0870f0_generated_image.png",
+      date: D(2),
+    },
+    {
+      code: "SAL-0006",
+      seller: pickUser(agents, 0),
+      client: C(1),
+      items: [
+        { p: P(0), qty: 12, price: 12000 },
+        { p: P(4), qty: 3, price: 15000 },
+      ],
+      cash: 100000,
+      credit: 51000,
+      transfer: 0,
+      conf: "confirmed",
+      tStatus: "none",
+      date: D(1),
+    },
+    {
+      code: "SAL-0007",
+      seller: pickUser(agents, 1),
+      client: C(0),
+      items: [{ p: P(1), qty: 10, price: 8000 }],
+      cash: 0,
+      credit: 0,
+      transfer: 80000,
+      conf: "confirmed",
+      tStatus: "confirmed",
+      tProof:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a8143692a_generated_image.png",
+      date: D(0),
+    },
+    {
+      code: "SAL-0008",
+      seller: pickUser(agents, 2),
+      client: C(3),
+      items: [
+        { p: P(3), qty: 8, price: 6000 },
+        { p: P(5), qty: 2, price: 9000 },
+      ],
+      cash: 30000,
+      credit: 36000,
+      transfer: 0,
+      conf: "pending",
+      tStatus: "none",
+      date: D(0),
+    },
+  ];
+  const salesRecords = salesData.map((s, i) => {
+    const total = s.items.reduce((a, it) => a + it.qty * it.price, 0);
+    const summary = s.items.map((it) => `${it.p.name} x${it.qty}`).join(", ");
+    return {
+      code: s.code,
+      dispatch_id:
+        [DCH(0).id, DCH(1).id, DCH(3).id, "", "", "", DCH(1).id, ""][i] || "",
+      seller_id: (s.seller || {}).id || "",
+      seller_name: uname(s.seller),
+      seller_type: "agent",
+      client_id: s.client.id,
+      client_name: s.client.name,
+      product_id: s.items[0].p.id,
+      product_name: summary,
+      quantity: s.items.reduce((a, it) => a + it.qty, 0),
+      unit_price: s.items[0].price,
+      cash_amount: s.cash,
+      credit_amount: s.credit,
+      transfer_amount: s.transfer,
+      transfer_proof_url: s.tProof || "",
+      total_amount: total,
+      confirmation_status: s.conf,
+      transfer_status: s.tStatus,
+      date: s.date,
+    };
+  });
+  const createdSales = await base44.entities.Sale.bulkCreate(salesRecords);
+
+  // --- sale items (multi-product) ---
+  const saleItems = [];
+  salesData.forEach((s, i) => {
+    s.items.forEach((it) => {
+      saleItems.push({
+        sale_id: createdSales[i].id,
+        product_id: it.p.id,
+        product_name: it.p.name,
+        quantity: it.qty,
+        unit_price: it.price,
+        line_total: it.qty * it.price,
+      });
+    });
+  });
+  await base44.entities.SaleItem.bulkCreate(saleItems);
+
+  // --- stock transfers (incl. transfer method with proof + reference) ---
+  await base44.entities.StockTransfer.bulkCreate([
+    {
+      from_name: uname(pickUser(admins, 0)),
+      from_type: "admin",
+      to_name: uname(pickUser(managers, 0)),
+      to_type: "sales_manager",
+      product_id: P(0).id,
+      product_name: P(0).name,
+      quantity: 80,
+      payment_method: "cash",
+      cash_amount: 960000,
+      credit_amount: 0,
+      date: D(16),
+    },
+    {
+      from_name: uname(pickUser(managers, 0)),
+      from_type: "sales_manager",
+      to_name: uname(pickUser(agents, 0)),
+      to_type: "sales_agent",
+      product_id: P(1).id,
+      product_name: P(1).name,
+      quantity: 40,
+      payment_method: "credit",
+      cash_amount: 0,
+      credit_amount: 320000,
+      date: D(8),
+    },
+    {
+      from_name: uname(pickUser(admins, 0)),
+      from_type: "admin",
+      to_name: uname(pickUser(agents, 1)),
+      to_type: "sales_agent",
+      product_id: P(4).id,
+      product_name: P(4).name,
+      quantity: 30,
+      payment_method: "transfer",
+      cash_amount: 0,
+      credit_amount: 0,
+      transfer_reference: "TXN-ST-7781",
+      proof_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a52bd0c20_generated_image.png",
+      date: D(5),
+    },
+    {
+      from_name: uname(pickUser(managers, 0)),
+      from_type: "sales_manager",
+      to_name: uname(pickUser(agents, 2)),
+      to_type: "sales_agent",
+      product_id: P(5).id,
+      product_name: P(5).name,
+      quantity: 25,
+      payment_method: "split",
+      cash_amount: 120000,
+      credit_amount: 105000,
+      date: D(3),
+    },
+  ]);
+
+  // --- group movements (linked to group dispatch DCH-0003) ---
+  await base44.entities.GroupTransfer.bulkCreate([
+    {
+      dispatch_id: DCH(2).id,
+      manager_id: (pickUser(admins, 0) || {}).id || "",
+      manager_name: uname(pickUser(admins, 0)),
+      product_id: P(4).id,
+      product_name: P(4).name,
+      quantity: 100,
+      agent_ids: grpAgentIds,
+      agent_names: grpAgentNames,
+      note: "Group water campaign (from dispatch DCH-0003)",
+      date: D(10),
+    },
+    {
+      dispatch_id: "",
+      manager_id: (pickUser(managers, 0) || {}).id || "",
+      manager_name: uname(pickUser(managers, 0)),
+      product_id: P(0).id,
+      product_name: P(0).name,
+      quantity: 100,
+      agent_ids: grpAgentIds,
+      agent_names: grpAgentNames,
+      note: "Northern zone team — rice campaign",
+      date: D(6),
+    },
+  ]);
+
+  // --- returns (with from/to users + types) ---
+  await base44.entities.Return.bulkCreate([
+    {
+      dispatch_id: DCH(0).id,
+      from_user_id: (pickUser(agents, 0) || {}).id || "",
+      from_name: uname(pickUser(agents, 0)),
+      from_type: "sales_agent",
+      to_user_id: (pickUser(admins, 0) || {}).id || "",
+      to_name: uname(pickUser(admins, 0)),
+      to_type: "admin",
+      product_id: P(0).id,
+      product_name: P(0).name,
+      quantity: 5,
+      reason: "Expired stock returned by client",
+      date: D(4),
+    },
+    {
+      dispatch_id: DCH(3).id,
+      from_user_id: (pickUser(agents, 1) || {}).id || "",
+      from_name: uname(pickUser(agents, 1)),
+      from_type: "sales_agent",
+      to_user_id: (pickUser(managers, 0) || {}).id || "",
+      to_name: uname(pickUser(managers, 0)),
+      to_type: "sales_manager",
+      product_id: P(2).id,
+      product_name: P(2).name,
+      quantity: 8,
+      reason: "Damaged packaging",
+      date: D(2),
+    },
+    {
+      from_user_id: (pickUser(agents, 2) || {}).id || "",
+      from_name: uname(pickUser(agents, 2)),
+      from_type: "sales_agent",
+      to_user_id: (pickUser(admins, 0) || {}).id || "",
+      to_name: uname(pickUser(admins, 0)),
+      to_type: "admin",
+      product_id: P(5).id,
+      product_name: P(5).name,
+      quantity: 3,
+      reason: "Client cancelled order",
+      date: D(0),
+    },
+  ]);
+
+  // --- client payments (with proof) ---
+  await base44.entities.ClientPayment.bulkCreate([
+    {
+      client_id: C(0).id,
+      client_name: C(0).name,
+      amount: 100000,
+      method: "cash",
+      status: "confirmed",
+      date: D(11),
+    },
+    {
+      client_id: C(1).id,
+      client_name: C(1).name,
+      amount: 200000,
+      method: "transfer",
+      proof_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a8143692a_generated_image.png",
+      status: "confirmed",
+      date: D(6),
+    },
+    {
+      client_id: C(3).id,
+      client_name: C(3).name,
+      amount: 50000,
+      method: "transfer",
+      proof_url:
+        "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/62c6780e0_generated_image.png",
+      status: "pending",
+      date: D(1),
+    },
+    {
+      client_id: C(2).id,
+      client_name: C(2).name,
+      amount: 20000,
+      method: "cash",
+      status: "confirmed",
+      date: D(0),
+    },
+  ]);
+
+  // --- disputes (with unique codes, linked to sales) ---
+  await base44.entities.Dispute.bulkCreate([
+    {
+      code: "DSP-0001",
+      dispatch_id: DCH(2).id,
+      sale_id: createdSales[2].id,
+      client_id: C(3).id,
+      client_name: C(3).name,
+      reason: "Short delivery — 2 units missing",
+      status: "open",
+      date: D(5),
+    },
+    {
+      code: "DSP-0002",
+      dispatch_id: DCH(0).id,
+      sale_id: createdSales[4].id,
+      client_id: C(4).id,
+      client_name: C(4).name,
+      reason: "Transfer proof not accepted by client",
+      status: "open",
+      date: D(1),
+    },
+    {
+      code: "DSP-0003",
+      sale_id: createdSales[0].id,
+      client_id: C(0).id,
+      client_name: C(0).name,
+      reason: "Pricing discrepancy on invoice",
+      status: "resolved",
+      resolution: "Corrected invoice and credited 5,000",
+      date: D(8),
+    },
+  ]);
+
+  // --- daily reports ---
+  await base44.entities.DailyReport.bulkCreate([
+    {
+      agent_id: (pickUser(agents, 0) || {}).id || "",
+      agent_name: uname(pickUser(agents, 0)),
+      report_date: D(1),
+      summary:
+        "Covered Kampala Mini Mart and Sarah's Supermarket. Rice and water moving fast.",
+      sales_count: 2,
+      total_cash: 100000,
+      total_credit: 51000,
+      status: "approved",
+      manager_name: uname(pickUser(managers, 0)),
+      approved_date: D(1),
+    },
+    {
+      agent_id: (pickUser(agents, 1) || {}).id || "",
+      agent_name: uname(pickUser(agents, 1)),
+      report_date: D(0),
+      summary: "Oil transfer sale confirmed; sugar sale pending confirmation.",
+      sales_count: 2,
+      total_cash: 0,
+      total_credit: 0,
+      status: "submitted",
+    },
+    {
+      agent_id: (pickUser(agents, 2) || {}).id || "",
+      agent_name: uname(pickUser(agents, 2)),
+      report_date: D(0),
+      summary: "Soap pack sale via transfer; flour combo pending.",
+      sales_count: 2,
+      total_cash: 30000,
+      total_credit: 36000,
+      status: "forwarded",
+      manager_name: uname(pickUser(managers, 0)),
+    },
+  ]);
+
+  return {
+    suppliers: suppliers.length,
+    products: products.length,
+    clients: clients.length,
+    distributors: distributors.length,
+    sales: createdSales.length,
+    saleItems: saleItems.length,
+    dispatches: dispatches.length,
+    users: users.length,
+    agents: agents.length,
+  };
+};
