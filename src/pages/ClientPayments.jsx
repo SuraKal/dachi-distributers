@@ -197,7 +197,7 @@ export default function ClientPayments() {
                 <Input
                   type="number"
                   value={form.amount}
-                  onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                  onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
                 />
               </div>
               <div className="grid gap-1.5">

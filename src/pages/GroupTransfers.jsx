@@ -210,7 +210,7 @@ export default function GroupTransfers() {
               <Input
                 type="number"
                 value={form.quantity}
-                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+                onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}
               />
             </div>
             <div className="grid gap-1.5">

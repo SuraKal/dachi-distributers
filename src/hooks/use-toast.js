@@ -55,6 +55,19 @@ function reducer(state, action) {
   }
 }
 
+/**
+ * @typedef {{
+ *   title?: string;
+ *   description?: string;
+ *   variant?: "default" | "destructive";
+ *   action?: React.ReactNode;
+ *   [key: string]: any;
+ * }} ToastOptions
+ */
+
+/**
+ * @param {ToastOptions} options
+ */
 function toast({ title, description, ...props }) {
   const id = generateId();
 

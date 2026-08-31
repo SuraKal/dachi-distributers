@@ -8,7 +8,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
@@ -23,6 +22,16 @@ import {
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 
+/**
+ * @param {object} props
+ * @param {string} props.title
+ * @param {string} props.entityName
+ * @param {Array<{ key: string; label: string; render?: (row: any) => any }>} props.columns
+ * @param {Array<{ key: string; label: string; type?: string; options?: any[] }>} props.formFields
+ * @param {(payload: any) => any} [props.onBeforeSave]
+ * @param {string} [props.emptyMessage]
+ * @param {(row: any) => string} [props.rowLink]
+ */
 export default function EntityManager({
   title,
   entityName,

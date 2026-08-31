@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Link, useLocation, useNavigate, Outlet } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import React, { useState } from "react";
+import { Link, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import {
   LayoutDashboard,
@@ -95,12 +94,11 @@ const navItems = [
 
 export default function Layout() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
 
   const handleLogout = async () => {
-    await base44.auth.logout();
+    logout(true);
   };
 
   const NavLinks = () => (

@@ -252,7 +252,7 @@ export default function GoodsReceipts() {
                   type="number"
                   value={form.quantity}
                   onChange={(e) =>
-                    setForm({ ...form, quantity: e.target.value })
+                    setForm({ ...form, quantity: Number(e.target.value) })
                   }
                 />
               </div>
@@ -262,7 +262,7 @@ export default function GoodsReceipts() {
                   type="number"
                   value={form.unit_cost}
                   onChange={(e) =>
-                    setForm({ ...form, unit_cost: e.target.value })
+                    setForm({ ...form, unit_cost: Number(e.target.value) })
                   }
                 />
               </div>
@@ -276,7 +276,7 @@ export default function GoodsReceipts() {
                     type="number"
                     value={form.cash_amount}
                     onChange={(e) =>
-                      setForm({ ...form, cash_amount: e.target.value })
+                      setForm({ ...form, cash_amount: Number(e.target.value) })
                     }
                   />
                 </div>
@@ -286,7 +286,7 @@ export default function GoodsReceipts() {
                     type="number"
                     value={form.credit_amount}
                     onChange={(e) =>
-                      setForm({ ...form, credit_amount: e.target.value })
+                      setForm({ ...form, credit_amount: Number(e.target.value) })
                     }
                   />
                 </div>
@@ -296,7 +296,7 @@ export default function GoodsReceipts() {
                     type="number"
                     value={form.transfer_amount}
                     onChange={(e) =>
-                      setForm({ ...form, transfer_amount: e.target.value })
+                      setForm({ ...form, transfer_amount: Number(e.target.value) })
                     }
                   />
                 </div>

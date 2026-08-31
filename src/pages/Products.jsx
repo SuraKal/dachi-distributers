@@ -329,7 +329,7 @@ export default function Products() {
                   type="number"
                   value={form.unit_size}
                   onChange={(e) =>
-                    setForm({ ...form, unit_size: e.target.value })
+                    setForm({ ...form, unit_size: Number(e.target.value) })
                   }
                   placeholder="e.g. 1, 0.5, 2"
                 />
@@ -342,7 +342,7 @@ export default function Products() {
                   type="number"
                   value={form.selling_price}
                   onChange={(e) =>
-                    setForm({ ...form, selling_price: e.target.value })
+                    setForm({ ...form, selling_price: Number(e.target.value) })
                   }
                 />
               </div>
@@ -352,7 +352,7 @@ export default function Products() {
                   type="number"
                   value={form.acquisition_cost}
                   onChange={(e) =>
-                    setForm({ ...form, acquisition_cost: e.target.value })
+                    setForm({ ...form, acquisition_cost: Number(e.target.value) })
                   }
                 />
               </div>
@@ -363,7 +363,7 @@ export default function Products() {
                 type="number"
                 value={form.stock_quantity}
                 onChange={(e) =>
-                  setForm({ ...form, stock_quantity: e.target.value })
+                  setForm({ ...form, stock_quantity: Number(e.target.value) })
                 }
               />
             </div>
@@ -399,7 +399,7 @@ export default function Products() {
                 type="number"
                 value={adj.quantity_change}
                 onChange={(e) =>
-                  setAdj({ ...adj, quantity_change: e.target.value })
+                  setAdj({ ...adj, quantity_change: Number(e.target.value) })
                 }
                 placeholder="e.g. 50 or -10"
               />

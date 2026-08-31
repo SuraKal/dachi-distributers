@@ -1,62 +1,78 @@
-# Base44 Project
+# DistriFlow — Distribution & Wholesale Management
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+A fully client-side React app for managing distribution and wholesale operations: suppliers, products, goods receipts, sales, stock transfers, returns, client payments, disputes, daily reports, and more.
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+The app is **self-contained — no backend or external service is required** to run it. All data lives in the browser's local storage via a mock API layer, and authentication is simulated with seeded demo users. Images are served from the original Base44 media CDN URLs.
 
 ## Prerequisites
 
+- [Node.js](https://nodejs.org/) (v18+)
+- npm (bundled with Node)
+
+## Getting Started
+
 1. Clone the repository using the project's Git URL.
 2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
-5. Install [Deno](https://docs.deno.com/runtime/getting_started/installation/) — the local Base44 backend runs on it.
+3. Install dependencies:
 
-Run `base44 --help` (or see the [CLI reference](https://docs.base44.com/developers/references/cli/commands/introduction)) for the full command surface.
+   ```bash
+   npm install
+   ```
 
-## Run Locally
+4. Start the dev server:
 
-Three commands, from the project root:
+   ```bash
+   npm run dev
+   ```
 
-```bash
-base44 login   # one-time per machine
-base44 link    # one-time per clone
-base44 dev     # local backend + frontend together
-```
+5. Open the URL Vite prints (typically `http://localhost:5173`).
 
-Open the frontend URL that `base44 dev` prints (typically `http://localhost:5173`).
+No environment variables, backend, or login are required — the app works out of the box.
 
-Notes:
+## Demo Login
 
-- **Every fresh clone needs `base44 link`.** It writes `base44/.app.jsonc` (the app-id pointer), which is deliberately gitignored. Your app id is in the Builder URL (`app.base44.com/apps/<id>/...`); `base44 link --help` shows the non-interactive flags.
-- **`base44 dev` runs the frontend for you** (via `site.serveCommand` in this repo's `base44/config.jsonc`) — never run `npm run dev` yourself: alone it serves a UI with no backend behind it (`[base44] Proxy not enabled`, every `/api` call fails), and alongside `base44 dev` the second Vite silently takes the next port and you end up looking at the wrong one.
-- **The app must be published at least once for the UI to load under `base44 dev`.** The frontend boots by fetching app settings from the hosted app; before the first publish that fails and every page redirects to login. The local API works regardless.
-- Entities, functions, and auth run locally — entity data is **in-memory only**, wiped when `base44 dev` restarts. Everything else (Core integrations, OAuth login) is forwarded to your deployed app. Full breakdown: [Local development overview](https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview).
+Auth is simulated locally. Use one of the seeded demo accounts (password for all: `password123`):
 
-## Frontend Only, Hosted Backend
+| Email | Role |
+| --- | --- |
+| `admin@distributor.app` | Admin |
+| `owner@distributor.app` | Owner |
+| `manager@distributor.app` | Sales Manager |
+| `agent1@distributor.app` | Sales Agent |
+| `agent2@distributor.app` | Sales Agent |
+| `agent3@distributor.app` | Sales Agent |
 
-To work on just the frontend against your app's live hosted backend:
+The Google/OTP registration and password-reset flows are mocks — any 6-digit code is accepted, and request/resend calls succeed without sending emails.
 
-```bash
-base44 dev --remote
-```
+## Data & Storage
 
-⚠️ In this mode writes go to your app's **production data** — plain `base44 dev` keeps everything local.
+- Seed data (17 entities across all roles) is loaded automatically on first run.
+- All create/update/delete operations persist to the browser's **localStorage** (`localStore` engine in `src/api/`).
+- Clearing browser storage (or using a fresh/incognito profile) resets the app back to the seeded state.
 
-## Publish Your Changes
+## Available Scripts
 
-After pushing your changes to git, open the Base44 dashboard and publish the app:
+From the project root:
 
-```bash
-base44 dashboard open
-```
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server (local, no backend needed) |
+| `npm run build` | Build a production bundle to `dist/` |
+| `npm run lint` | Lint the codebase with ESLint |
+| `npm run typecheck` | Type-check with `tsc` against `jsconfig.json` |
+| `npm run preview` | Preview the production build locally |
 
-This repo syncs to Base44 through git, so publish from the dashboard rather than `base44 deploy` — a CLI deploy ships your local tree directly, bypassing the sync, and the deployed state silently diverges from the repo.
+## Tech Stack
 
-## Docs & Support
+- **React** + **Vite** (`vite.config.js`)
+- **React Router** for page navigation
+- **Tailwind CSS** + **shadcn/ui** components (`src/components/ui/`, TypeScript + a couple of JSX helpers)
+- **lucide-react** icons
+- Local mock API (`src/api/base44Client.js`), localStorage data engine (`src/api/localStore.js`), and seed data (`src/api/seedData.js`)
 
-GitHub integration: [https://docs.base44.com/developers/app-code/local-development/github](https://docs.base44.com/developers/app-code/local-development/github)
+## Project Structure
 
-Local development: [https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview](https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview)
-
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+- `src/pages/` — route pages (24 pages)
+- `src/components/` — shared components and `ui/` (shadcn)
+- `src/lib/` — auth context, URL helpers
+- `src/api/` — mock client, data store, and seed data

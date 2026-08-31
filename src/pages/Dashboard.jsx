@@ -29,7 +29,22 @@ const HERO =
 export default function Dashboard() {
   const { user } = useAuth();
   const role = user?.role || "admin";
-  const [stats, setStats] = useState({});
+  const [stats, setStats] = useState({
+    suppliers: 0,
+    products: 0,
+    clients: 0,
+    totalPayable: 0,
+    totalStock: 0,
+    totalClientBalance: 0,
+    pendingSales: 0,
+    openDisputes: 0,
+    pendingTransfers: 0,
+    receipts: 0,
+    payments: 0,
+    sales: 0,
+    transfers: 0,
+    returns: 0,
+  });
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 

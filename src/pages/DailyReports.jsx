@@ -22,7 +22,7 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
-import { ClipboardList, Send, Check, X, Forward } from "lucide-react";
+import { ClipboardList, Check, X, Forward } from "lucide-react";
 
 const statusVariant = {
   submitted: "secondary",

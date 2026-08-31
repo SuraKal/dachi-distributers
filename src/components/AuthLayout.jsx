@@ -4,7 +4,7 @@ export default function AuthLayout({
   icon: Icon,
   title,
   subtitle,
-  footer,
+  footer = null,
   children,
 }) {
   return (

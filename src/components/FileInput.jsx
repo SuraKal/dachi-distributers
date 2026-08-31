@@ -3,6 +3,13 @@ import { base44 } from "@/api/base44Client";
 import { Label } from "@/components/ui/label";
 import { Upload, Paperclip } from "lucide-react";
 
+/**
+ * @param {object} props
+ * @param {string} [props.label]
+ * @param {string} [props.value]
+ * @param {(url: string) => void} [props.onChange]
+ * @param {string} [props.accept]
+ */
 export default function FileInput({ label, value, onChange, accept }) {
   const [uploading, setUploading] = useState(false);
   const handle = async (e) => {
