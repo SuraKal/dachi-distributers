@@ -121,7 +121,7 @@ export default function Returns() {
         date: form.date,
       };
       await base44.entities.Return.create(payload);
-      if (form.to_type === "admin") {
+      if (form.to_type === "admin" || form.to_type === "store_manager") {
         await base44.entities.Product.update(product.id, {
           stock_quantity: (product.stock_quantity || 0) + qty,
         });
@@ -170,6 +170,7 @@ export default function Returns() {
           onChange={setFromTypeFilter}
           options={[
             { value: "admin", label: "Admin" },
+            { value: "store_manager", label: "Store Manager" },
             { value: "sales_manager", label: "Sales Manager" },
             { value: "sales_agent", label: "Sales Agent" },
             { value: "individual_distributor", label: "Distributor" },
@@ -181,6 +182,7 @@ export default function Returns() {
           onChange={setToTypeFilter}
           options={[
             { value: "admin", label: "Admin" },
+            { value: "store_manager", label: "Store Manager" },
             { value: "sales_manager", label: "Sales Manager" },
             { value: "sales_agent", label: "Sales Agent" },
             { value: "individual_distributor", label: "Distributor" },
@@ -295,6 +297,7 @@ export default function Returns() {
                   }
                 >
                   <option value="admin">Admin</option>
+                  <option value="store_manager">Store Manager</option>
                   <option value="sales_manager">Sales Manager</option>
                   <option value="sales_agent">Sales Agent</option>
                   <option value="individual_distributor">
@@ -331,6 +334,7 @@ export default function Returns() {
                   }
                 >
                   <option value="admin">Admin</option>
+                  <option value="store_manager">Store Manager</option>
                   <option value="sales_manager">Sales Manager</option>
                   <option value="sales_agent">Sales Agent</option>
                   <option value="individual_distributor">

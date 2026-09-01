@@ -25,6 +25,13 @@ export const SEED_USERS = [
     email: "manager@distributor.app",
   },
   {
+    id: "u-store-1",
+    phone: "+251911000007",
+    full_name: "Tesfaye Store",
+    role: "store_manager",
+    email: "store@distributor.app",
+  },
+  {
     id: "u-agent-1",
     phone: "+251911000004",
     full_name: "Abebe Agent",

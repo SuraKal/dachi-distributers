@@ -22,6 +22,7 @@ const roleLabels = {
   owner: "Owner",
   sales_manager: "Sales Manager",
   sales_agent: "Sales Agent",
+  store_manager: "Store Manager",
 };
 
 const HERO =
@@ -135,7 +136,7 @@ export default function Dashboard() {
       value: stats.totalStock || 0,
       icon: Boxes,
       to: "/products",
-      roles: ["admin", "owner", "sales_manager"],
+      roles: ["admin", "owner", "sales_manager", "store_manager"],
     },
     {
       label: "Clients",
@@ -177,21 +178,21 @@ export default function Dashboard() {
       value: stats.receipts || 0,
       icon: Package,
       to: "/goods-receipts",
-      roles: ["admin", "owner"],
+      roles: ["admin", "owner", "store_manager"],
     },
     {
       label: "Stock Transfers",
       value: stats.transfers || 0,
       icon: ArrowLeftRight,
       to: "/stock-transfers",
-      roles: ["admin", "owner", "sales_manager"],
+      roles: ["admin", "owner", "sales_manager", "store_manager"],
     },
     {
       label: "Returns",
       value: stats.returns || 0,
       icon: Undo2,
       to: "/returns",
-      roles: ["admin", "owner", "sales_manager", "sales_agent"],
+      roles: ["admin", "owner", "sales_manager", "sales_agent", "store_manager"],
     },
     {
       label: "Client Payments",

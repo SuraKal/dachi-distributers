@@ -85,7 +85,7 @@ const AuthenticatedApp = () => {
           <Route
             path="/products"
             element={
-              <RoleRoute roles={["admin", "owner", "sales_manager"]}>
+              <RoleRoute roles={["admin", "owner", "sales_manager", "store_manager"]}>
                 <Products />
               </RoleRoute>
             }
@@ -102,7 +102,7 @@ const AuthenticatedApp = () => {
           <Route
             path="/goods-receipts"
             element={
-              <RoleRoute roles={["admin", "owner"]}>
+              <RoleRoute roles={["admin", "owner", "store_manager"]}>
                 <GoodsReceipts />
               </RoleRoute>
             }
@@ -111,7 +111,7 @@ const AuthenticatedApp = () => {
           <Route
             path="/stock-transfers"
             element={
-              <RoleRoute roles={["admin", "owner", "sales_manager"]}>
+              <RoleRoute roles={["admin", "owner", "sales_manager", "store_manager"]}>
                 <StockTransfers />
               </RoleRoute>
             }
@@ -119,7 +119,7 @@ const AuthenticatedApp = () => {
           <Route
             path="/group-transfers"
             element={
-              <RoleRoute roles={["admin", "owner", "sales_manager"]}>
+              <RoleRoute roles={["admin", "owner", "sales_manager", "store_manager"]}>
                 <GroupTransfers />
               </RoleRoute>
             }

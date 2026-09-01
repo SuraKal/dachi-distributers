@@ -47,7 +47,7 @@ export default function Dispatch() {
   const { user } = useAuth();
   const role = user?.role || "admin";
   const me = user?.full_name || user?.phone;
-  const canCreate = ["admin", "sales_manager"].includes(role);
+  const canCreate = ["admin", "sales_manager", "store_manager"].includes(role);
   const isAgent = role === "sales_agent";
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
@@ -118,7 +118,7 @@ export default function Dispatch() {
             x.to_user_id === user.id ||
             (x.agent_ids || "").split(",").includes(user.id),
         );
-      else if (role === "sales_manager")
+      else if (role === "sales_manager" || role === "store_manager")
         list = d.filter(
           (x) =>
             x.from_user_id === user.id ||
@@ -137,7 +137,10 @@ export default function Dispatch() {
   }, []);
 
   const recipients = users.filter(
-    (u) => u.role === "sales_manager" || u.role === "sales_agent",
+    (u) =>
+      u.role === "sales_manager" ||
+      u.role === "sales_agent" ||
+      u.role === "store_manager",
   );
   const agents = users.filter((u) => u.role === "sales_agent");
 
@@ -195,7 +198,12 @@ export default function Dispatch() {
         code: genCode("DCH"),
         from_user_id: user.id,
         from_name: me,
-        from_type: role === "sales_manager" ? "sales_manager" : "admin",
+        from_type:
+          role === "sales_manager"
+            ? "sales_manager"
+            : role === "store_manager"
+              ? "store_manager"
+              : "admin",
         to_user_id: form.is_group ? "" : form.to_user_id,
         to_name: form.is_group
           ? "Group"
@@ -279,7 +287,7 @@ export default function Dispatch() {
         d.to_user_id === user.id ||
         (d.agent_ids || "").split(",").includes(user.id)
       );
-    if (role === "sales_manager")
+    if (role === "sales_manager" || role === "store_manager")
       return (
         d.to_user_id === user.id ||
         d.from_user_id === user.id ||
@@ -482,7 +490,11 @@ export default function Dispatch() {
           <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
             <p className="text-sm text-muted-foreground">
               From: <b>{me}</b> (
-              {role === "sales_manager" ? "Sales Manager" : "Admin"})
+              {role === "sales_manager"
+                ? "Sales Manager"
+                : role === "store_manager"
+                  ? "Store Manager"
+                  : "Admin"})
             </p>
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -534,7 +546,9 @@ export default function Dispatch() {
                         to_type:
                           u?.role === "sales_manager"
                             ? "sales_manager"
-                            : "sales_agent",
+                            : u?.role === "store_manager"
+                              ? "store_manager"
+                              : "sales_agent",
                       });
                     }}
                   >
@@ -556,6 +570,7 @@ export default function Dispatch() {
                     }
                   >
                     <option value="sales_manager">Sales Manager</option>
+                    <option value="store_manager">Store Manager</option>
                     <option value="sales_agent">Sales Agent</option>
                   </select>
                 </div>

@@ -28,7 +28,13 @@ import SearchInput from "@/components/SearchInput";
 import FilterSelect from "@/components/FilterSelect";
 import BackButton from "@/components/BackButton";
 
-const roles = ["admin", "owner", "sales_manager", "sales_agent"];
+const roles = [
+  "admin",
+  "owner",
+  "sales_manager",
+  "store_manager",
+  "sales_agent",
+];
 
 export default function Users() {
   const { user } = useAuth();
@@ -184,6 +190,7 @@ export default function Users() {
             { value: "admin", label: "Admin" },
             { value: "owner", label: "Owner" },
             { value: "sales_manager", label: "Sales Manager" },
+            { value: "store_manager", label: "Store Manager" },
             { value: "sales_agent", label: "Sales Agent" },
           ]}
         />

@@ -31,7 +31,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const allRoles = ["admin", "owner", "sales_manager", "sales_agent"];
+const allRoles = [
+  "admin",
+  "owner",
+  "sales_manager",
+  "sales_agent",
+  "store_manager",
+];
 
 const navItems = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard, roles: allRoles },
@@ -45,7 +51,7 @@ const navItems = [
     label: "Goods Receipts",
     path: "/goods-receipts",
     icon: Boxes,
-    roles: ["admin", "owner"],
+    roles: ["admin", "owner", "store_manager"],
   },
   {
     label: "Supplier Payments",
@@ -57,7 +63,7 @@ const navItems = [
     label: "Products",
     path: "/products",
     icon: Package,
-    roles: ["admin", "owner", "sales_manager"],
+    roles: ["admin", "owner", "sales_manager", "store_manager"],
   },
   { label: "Clients", path: "/clients", icon: Users, roles: allRoles },
   {
@@ -71,13 +77,13 @@ const navItems = [
     label: "Stock Transfers",
     path: "/stock-transfers",
     icon: ArrowLeftRight,
-    roles: ["admin", "owner", "sales_manager"],
+    roles: ["admin", "owner", "sales_manager", "store_manager"],
   },
   {
     label: "Group Movements",
     path: "/group-transfers",
     icon: Layers,
-    roles: ["admin", "owner", "sales_manager"],
+    roles: ["admin", "owner", "sales_manager", "store_manager"],
   },
   { label: "Dispatch", path: "/dispatch", icon: Send, roles: allRoles },
   { label: "Returns", path: "/returns", icon: Undo2, roles: allRoles },
