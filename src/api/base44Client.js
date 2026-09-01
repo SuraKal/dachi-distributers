@@ -229,6 +229,7 @@ const knownEntities = [
   "Client",
   "IndividualDistributor",
   "GoodsReceipt",
+  "GoodsReceiptItem",
   "SupplierPayment",
   "SupplierPayableAdjustment",
   "ClientPayment",

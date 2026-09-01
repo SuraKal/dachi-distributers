@@ -55,5 +55,5 @@
       "title": "Date",
     },
   },
-  "required": ["supplier_id", "product_id", "quantity", "unit_cost", "date"],
+  "required": ["supplier_id", "quantity", "date"],
 }

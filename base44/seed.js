@@ -19,6 +19,7 @@ module.exports = async function seed(base44) {
     "Client",
     "IndividualDistributor",
     "GoodsReceipt",
+    "GoodsReceiptItem",
     "SupplierPayment",
     "SupplierPayableAdjustment",
     "StockAdjustment",
@@ -298,7 +299,7 @@ module.exports = async function seed(base44) {
   ]);
 
   // --- goods receipts (with evidence + transfer reference) ---
-  await base44.entities.GoodsReceipt.bulkCreate([
+  const gr = await base44.entities.GoodsReceipt.bulkCreate([
     {
       supplier_id: suppliers[0].id,
       supplier_name: suppliers[0].name,
@@ -356,6 +357,41 @@ module.exports = async function seed(base44) {
       evidence_url:
         "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a52bd0c20_generated_image.png",
       date: D(10),
+    },
+  ]);
+
+  await base44.entities.GoodsReceiptItem.bulkCreate([
+    {
+      goods_receipt_id: gr[0].id,
+      product_id: P(0).id,
+      product_name: P(0).name,
+      quantity: 200,
+      unit_cost: 9000,
+      line_total: 200 * 9000,
+    },
+    {
+      goods_receipt_id: gr[1].id,
+      product_id: P(1).id,
+      product_name: P(1).name,
+      quantity: 150,
+      unit_cost: 6000,
+      line_total: 150 * 6000,
+    },
+    {
+      goods_receipt_id: gr[2].id,
+      product_id: P(2).id,
+      product_name: P(2).name,
+      quantity: 300,
+      unit_cost: 3500,
+      line_total: 300 * 3500,
+    },
+    {
+      goods_receipt_id: gr[3].id,
+      product_id: P(4).id,
+      product_name: P(4).name,
+      quantity: 120,
+      unit_cost: 10000,
+      line_total: 120 * 10000,
     },
   ]);
 

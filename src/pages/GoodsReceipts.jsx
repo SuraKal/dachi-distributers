@@ -21,7 +21,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
-import { Plus, ExternalLink } from "lucide-react";
+import RowActions from "@/components/RowActions";
+import { Plus, ExternalLink, Trash2, Package } from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
@@ -30,6 +31,16 @@ import FilterSelect from "@/components/FilterSelect";
 import BackButton from "@/components/BackButton";
 
 const today = () => new Date().toISOString().slice(0, 10);
+const emptyForm = () => ({
+  supplier_id: "",
+  cash_amount: 0,
+  credit_amount: 0,
+  transfer_amount: 0,
+  transfer_reference: "",
+  evidence_url: "",
+  date: today(),
+  items: [],
+});
 
 export default function GoodsReceipts() {
   const { toast } = useToast();
@@ -39,18 +50,9 @@ export default function GoodsReceipts() {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    supplier_id: "",
-    product_id: "",
-    quantity: 0,
-    unit_cost: 0,
-    cash_amount: 0,
-    credit_amount: 0,
-    transfer_amount: 0,
-    transfer_reference: "",
-    evidence_url: "",
-    date: today(),
-  });
+  const [form, setForm] = useState(emptyForm);
+  const [viewReceipt, setViewReceipt] = useState(null);
+  const [viewItems, setViewItems] = useState([]);
   const [query, setQuery] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("");
   const filtered = useMemo(() => {
@@ -84,9 +86,43 @@ export default function GoodsReceipts() {
     load();
   }, []);
 
+  const addItem = () =>
+    setForm((f) => ({
+      ...f,
+      items: [...f.items, { product_id: "", quantity: 1, unit_cost: 0 }],
+    }));
+  const updateItem = (i, patch) =>
+    setForm((f) => ({
+      ...f,
+      items: f.items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)),
+    }));
+  const removeItem = (i) =>
+    setForm((f) => ({ ...f, items: f.items.filter((_, idx) => idx !== i) }));
+  const onProductPick = (i, pid) => {
+    const p = products.find((x) => x.id === pid);
+    updateItem(i, { product_id: pid, unit_cost: p?.acquisition_cost || 0 });
+  };
+
+  const openItems = async (r) => {
+    setViewReceipt(r);
+    setViewItems(
+      await base44.entities.GoodsReceiptItem.filter({
+        goods_receipt_id: r.id,
+      }),
+    );
+  };
+
   const save = async () => {
-    if (!form.supplier_id || !form.product_id) {
-      toast({ title: "Select supplier and product", variant: "destructive" });
+    if (!form.supplier_id) {
+      toast({ title: "Select a supplier", variant: "destructive" });
+      return;
+    }
+    if (!form.items.length) {
+      toast({ title: "Add at least one product", variant: "destructive" });
+      return;
+    }
+    if (form.items.some((it) => !it.product_id)) {
+      toast({ title: "Every line needs a product", variant: "destructive" });
       return;
     }
     if (Number(form.transfer_amount) > 0 && !form.transfer_reference) {
@@ -99,14 +135,22 @@ export default function GoodsReceipts() {
     setSaving(true);
     try {
       const supplier = suppliers.find((s) => s.id === form.supplier_id);
-      const product = products.find((p) => p.id === form.product_id);
-      await base44.entities.GoodsReceipt.create({
+      const totalQty = form.items.reduce(
+        (s, it) => s + Number(it.quantity || 0),
+        0,
+      );
+      const names = form.items
+        .map((it) => products.find((p) => p.id === it.product_id)?.name)
+        .filter(Boolean);
+
+      const receipt = await base44.entities.GoodsReceipt.create({
         supplier_id: form.supplier_id,
-        product_id: form.product_id,
         supplier_name: supplier?.name || "",
-        product_name: product?.name || "",
-        quantity: Number(form.quantity),
-        unit_cost: Number(form.unit_cost),
+        product_id: form.items[0]?.product_id || "",
+        product_name:
+          names.length > 1 ? `${names.length} products` : names[0] || "",
+        quantity: totalQty,
+        unit_cost: 0,
         cash_amount: Number(form.cash_amount),
         credit_amount: Number(form.credit_amount),
         transfer_amount: Number(form.transfer_amount),
@@ -114,10 +158,23 @@ export default function GoodsReceipts() {
         evidence_url: form.evidence_url,
         date: form.date,
       });
-      await base44.entities.Product.update(product.id, {
-        stock_quantity: (product.stock_quantity || 0) + Number(form.quantity),
-      });
-      if (Number(form.credit_amount) > 0) {
+
+      for (const it of form.items) {
+        const p = products.find((x) => x.id === it.product_id);
+        await base44.entities.Product.update(it.product_id, {
+          stock_quantity: (p?.stock_quantity || 0) + Number(it.quantity),
+        });
+        await base44.entities.GoodsReceiptItem.create({
+          goods_receipt_id: receipt.id,
+          product_id: it.product_id,
+          product_name: p?.name || "",
+          quantity: Number(it.quantity),
+          unit_cost: Number(it.unit_cost),
+          line_total: Number(it.quantity) * Number(it.unit_cost),
+        });
+      }
+
+      if (Number(form.credit_amount) > 0 && supplier) {
         await base44.entities.Supplier.update(supplier.id, {
           payable_balance:
             (supplier.payable_balance || 0) + Number(form.credit_amount),
@@ -125,18 +182,7 @@ export default function GoodsReceipts() {
       }
       toast({ title: "Receipt recorded" });
       setOpen(false);
-      setForm({
-        supplier_id: "",
-        product_id: "",
-        quantity: 0,
-        unit_cost: 0,
-        cash_amount: 0,
-        credit_amount: 0,
-        transfer_amount: 0,
-        transfer_reference: "",
-        evidence_url: "",
-        date: today(),
-      });
+      setForm(emptyForm());
       await load();
     } finally {
       setSaving(false);
@@ -182,14 +228,14 @@ export default function GoodsReceipts() {
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Supplier</TableHead>
-              <TableHead>Product</TableHead>
+              <TableHead>Products</TableHead>
               <TableHead>Qty</TableHead>
-              <TableHead>Unit Cost</TableHead>
               <TableHead>Cash</TableHead>
               <TableHead>Credit</TableHead>
               <TableHead>Transfer</TableHead>
               <TableHead>Ref</TableHead>
               <TableHead>Evidence</TableHead>
+              <TableHead className="w-10"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -227,7 +273,6 @@ export default function GoodsReceipts() {
                   <TableCell>{r.supplier_name}</TableCell>
                   <TableCell>{r.product_name}</TableCell>
                   <TableCell>{r.quantity}</TableCell>
-                  <TableCell>{(r.unit_cost || 0).toLocaleString()}</TableCell>
                   <TableCell>{(r.cash_amount || 0).toLocaleString()}</TableCell>
                   <TableCell>
                     {(r.credit_amount || 0).toLocaleString()}
@@ -257,6 +302,17 @@ export default function GoodsReceipts() {
                       "—"
                     )}
                   </TableCell>
+                  <TableCell>
+                    <RowActions
+                      items={[
+                        {
+                          label: "View items",
+                          icon: <Package className="h-4 w-4" />,
+                          onClick: () => openItems(r),
+                        },
+                      ]}
+                    />
+                  </TableCell>
                 </TableRow>
               ))
             )}
@@ -267,7 +323,7 @@ export default function GoodsReceipts() {
       <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Record Goods Receipt</DialogTitle>
           </DialogHeader>
@@ -289,47 +345,79 @@ export default function GoodsReceipts() {
                 ))}
               </select>
             </div>
-            <div className="grid gap-1.5">
-              <Label>Product</Label>
-              <select
-                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                value={form.product_id}
-                onChange={(e) =>
-                  setForm({ ...form, product_id: e.target.value })
-                }
-              >
-                <option value="">Select product</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <Label>Products</Label>
+                <Button size="sm" variant="outline" onClick={addItem}>
+                  <Plus className="h-4 w-4" /> Add line
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {form.items.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No products added yet.
+                  </p>
+                )}
+                {form.items.map((it, i) => (
+                  <div
+                    key={i}
+                    className="grid grid-cols-12 gap-2 items-end rounded-lg border p-2"
+                  >
+                    <div className="col-span-12 md:col-span-6 grid gap-1">
+                      <Label className="text-xs">Product</Label>
+                      <select
+                        className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                        value={it.product_id}
+                        onChange={(e) => onProductPick(i, e.target.value)}
+                      >
+                        <option value="">Select</option>
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="col-span-4 md:col-span-2 grid gap-1">
+                      <Label className="text-xs">Qty</Label>
+                      <Input
+                        type="number"
+                        value={it.quantity}
+                        onChange={(e) =>
+                          updateItem(i, { quantity: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="col-span-4 md:col-span-3 grid gap-1">
+                      <Label className="text-xs">
+                        Unit Cost (auto, editable)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={it.unit_cost}
+                        onChange={(e) =>
+                          updateItem(i, { unit_cost: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="col-span-4 md:col-span-1">
+                      <button
+                        onClick={() => removeItem(i)}
+                        className="rounded p-2 hover:bg-accent text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
                 ))}
-              </select>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label>Quantity</Label>
-                <Input
-                  type="number"
-                  value={form.quantity}
-                  onChange={(e) =>
-                    setForm({ ...form, quantity: Number(e.target.value) })
-                  }
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label>Unit Cost</Label>
-                <Input
-                  type="number"
-                  value={form.unit_cost}
-                  onChange={(e) =>
-                    setForm({ ...form, unit_cost: Number(e.target.value) })
-                  }
-                />
               </div>
             </div>
+
             <div className="rounded-lg border p-3 bg-muted/40">
-              <p className="text-sm font-medium mb-3">Payment Split</p>
+              <p className="text-sm font-medium mb-3">
+                Payment Split (total for this receipt)
+              </p>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="grid gap-1.5">
                   <Label className="text-xs">Cash</Label>
@@ -398,6 +486,62 @@ export default function GoodsReceipts() {
             <Button onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View receipt items */}
+      <Dialog
+        open={!!viewReceipt}
+        onOpenChange={(v) => !v && setViewReceipt(null)}
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              Receipt Items — {viewReceipt?.supplier_name} ({viewReceipt?.date})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead>Qty</TableHead>
+                  <TableHead>Unit Cost</TableHead>
+                  <TableHead>Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {viewItems.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={4}
+                      className="text-center text-muted-foreground py-8"
+                    >
+                      No items for this receipt.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  viewItems.map((it) => (
+                    <TableRow key={it.id}>
+                      <TableCell>{it.product_name}</TableCell>
+                      <TableCell>{it.quantity}</TableCell>
+                      <TableCell>
+                        {(it.unit_cost || 0).toLocaleString()}
+                      </TableCell>
+                      <TableCell>
+                        {(it.line_total || 0).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Close</Button>
+            </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>

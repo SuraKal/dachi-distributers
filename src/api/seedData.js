@@ -225,6 +225,12 @@ export function buildSeedData() {
       { id: "gr-3", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(2).id, product_name: P(2).name, quantity: 300, unit_cost: P(2).acquisition_cost, cash_amount: Math.round(P(2).acquisition_cost * 300 * (2 / 3)), credit_amount: P(2).acquisition_cost * 300 - Math.round(P(2).acquisition_cost * 300 * (2 / 3)), transfer_amount: 0, evidence_url: P(2).image_url, date: D(15) },
       { id: "gr-4", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(4).id, product_name: P(4).name, quantity: 120, unit_cost: P(4).acquisition_cost, cash_amount: 0, credit_amount: 0, transfer_amount: P(4).acquisition_cost * 120, transfer_reference: "TXN-GR-9032", evidence_url: P(4).image_url, date: D(10) },
     ],
+    GoodsReceiptItem: [
+      { id: "gri-1", goods_receipt_id: "gr-1", product_id: P(0).id, product_name: P(0).name, quantity: 200, unit_cost: P(0).acquisition_cost, line_total: P(0).acquisition_cost * 200 },
+      { id: "gri-2", goods_receipt_id: "gr-2", product_id: P(1).id, product_name: P(1).name, quantity: 150, unit_cost: P(1).acquisition_cost, line_total: P(1).acquisition_cost * 150 },
+      { id: "gri-3", goods_receipt_id: "gr-3", product_id: P(2).id, product_name: P(2).name, quantity: 300, unit_cost: P(2).acquisition_cost, line_total: P(2).acquisition_cost * 300 },
+      { id: "gri-4", goods_receipt_id: "gr-4", product_id: P(4).id, product_name: P(4).name, quantity: 120, unit_cost: P(4).acquisition_cost, line_total: P(4).acquisition_cost * 120 },
+    ],
     SupplierPayment: [
       { id: "sp-1", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount: 400000, method: "cash", note: "Partial settlement", date: D(14) },
       { id: "sp-2", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount: 600000, method: "transfer", reference_number: "TXN-SP-4471", proof_url: P(1).image_url, note: "Bank transfer", date: D(9) },

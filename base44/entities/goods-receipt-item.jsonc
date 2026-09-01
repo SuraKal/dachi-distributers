@@ -1,0 +1,32 @@
+{
+  "name": "GoodsReceiptItem",
+  "type": "object",
+  "properties": {
+    "goods_receipt_id": {
+      "type": "string",
+      "title": "Goods Receipt",
+    },
+    "product_id": {
+      "type": "string",
+      "title": "Product",
+    },
+    "product_name": {
+      "type": "string",
+      "title": "Product Name",
+    },
+    "quantity": {
+      "type": "number",
+      "title": "Quantity",
+    },
+    "unit_cost": {
+      "type": "number",
+      "title": "Unit Cost",
+    },
+    "line_total": {
+      "type": "number",
+      "title": "Line Total",
+      "default": 0,
+    },
+  },
+  "required": ["goods_receipt_id", "product_id", "quantity", "unit_cost"],
+}

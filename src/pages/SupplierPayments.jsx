@@ -28,10 +28,13 @@ import usePagination, {
 import SearchInput from "@/components/SearchInput";
 import FilterSelect from "@/components/FilterSelect";
 import BackButton from "@/components/BackButton";
+import { useAuth } from "@/lib/AuthContext";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function SupplierPayments() {
+  const { user } = useAuth();
+  const myName = user?.full_name || user?.phone;
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -96,7 +99,7 @@ export default function SupplierPayments() {
     setSaving(true);
     try {
       const supplier = suppliers.find((s) => s.id === form.supplier_id);
-      await base44.entities.SupplierPayment.create({
+      const payment = await base44.entities.SupplierPayment.create({
         supplier_id: form.supplier_id,
         supplier_name: supplier?.name || "",
         amount: Number(form.amount),
@@ -112,6 +115,19 @@ export default function SupplierPayments() {
           0,
           (supplier.payable_balance || 0) - Number(form.amount),
         ),
+      });
+      // mirror the payment in the supplier payable history
+      const refParts = [`Payment #${payment.id}`];
+      if (form.reference_number) refParts.push(form.reference_number);
+      await base44.entities.SupplierPayableAdjustment.create({
+        supplier_id: form.supplier_id,
+        supplier_name: supplier?.name || "",
+        amount_change: -Number(form.amount),
+        reason: "payment",
+        reference: refParts.join(" "),
+        document_url: form.proof_url,
+        date: form.date,
+        created_by_name: myName,
       });
       toast({ title: "Payment recorded" });
       setOpen(false);
