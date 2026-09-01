@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ArrowLeft, Flag } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const genCode = (p) =>
@@ -38,20 +39,26 @@ export default function ClientDetail() {
   const [flagOpen, setFlagOpen] = useState(false);
   const [flag, setFlag] = useState({ sale_id: "", reason: "", date: today() });
   const [saving, setSaving] = useState(false);
+  const pSales = usePagination(sales);
+  const pPayments = usePagination(payments);
+  const pDisputes = usePagination(disputes);
 
   const load = async () => {
     setLoading(true);
-    const [c, s, p, d] = await Promise.all([
-      base44.entities.Client.get(id).catch(() => null),
-      base44.entities.Sale.filter({ client_id: id }),
-      base44.entities.ClientPayment.filter({ client_id: id }),
-      base44.entities.Dispute.filter({ client_id: id }),
-    ]);
-    setClient(c);
-    setSales(s.sort((a, b) => (b.date || "").localeCompare(a.date || "")));
-    setPayments(p.sort((a, b) => (b.date || "").localeCompare(a.date || "")));
-    setDisputes(d.sort((a, b) => (b.date || "").localeCompare(a.date || "")));
-    setLoading(false);
+    try {
+      const [c, s, p, d] = await Promise.all([
+        base44.entities.Client.get(id).catch(() => null),
+        base44.entities.Sale.filter({ client_id: id }),
+        base44.entities.ClientPayment.filter({ client_id: id }),
+        base44.entities.Dispute.filter({ client_id: id }),
+      ]);
+      setClient(c);
+      setSales(s.sort((a, b) => (b.date || "").localeCompare(a.date || "")));
+      setPayments(p.sort((a, b) => (b.date || "").localeCompare(a.date || "")));
+      setDisputes(d.sort((a, b) => (b.date || "").localeCompare(a.date || "")));
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => {
     load();
@@ -149,7 +156,7 @@ export default function ClientDetail() {
                 </TableCell>
               </TableRow>
             ) : (
-              sales.map((r) => (
+              pSales.pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell>{r.product_name || "—"}</TableCell>
@@ -166,6 +173,7 @@ export default function ClientDetail() {
           </TableBody>
         </Table>
       </div>
+      <pSales.Pag />
 
       <h2 className="text-lg font-semibold mb-2">Payments</h2>
       <div className="rounded-xl border bg-card mb-6 overflow-x-auto">
@@ -189,7 +197,7 @@ export default function ClientDetail() {
                 </TableCell>
               </TableRow>
             ) : (
-              payments.map((r) => (
+              pPayments.pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell>{(r.amount || 0).toLocaleString()}</TableCell>
@@ -201,6 +209,7 @@ export default function ClientDetail() {
           </TableBody>
         </Table>
       </div>
+      <pPayments.Pag />
 
       <h2 className="text-lg font-semibold mb-2">Disputes</h2>
       <div className="rounded-xl border bg-card overflow-x-auto">
@@ -224,7 +233,7 @@ export default function ClientDetail() {
                 </TableCell>
               </TableRow>
             ) : (
-              disputes.map((r) => (
+              pDisputes.pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell className="max-w-xs">{r.reason}</TableCell>
@@ -238,6 +247,7 @@ export default function ClientDetail() {
           </TableBody>
         </Table>
       </div>
+      <pDisputes.Pag />
 
       <Dialog open={flagOpen} onOpenChange={setFlagOpen}>
         <DialogContent className="max-w-lg">

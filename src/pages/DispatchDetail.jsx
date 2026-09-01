@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ArrowLeft } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const statusColor = {
   pending: "bg-amber-100 text-amber-800",
@@ -32,6 +33,9 @@ export default function DispatchDetail() {
   const [returns, setReturns] = useState([]);
   const [disputes, setDisputes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const pSales = usePagination(sales);
+  const pReturns = usePagination(returns);
+  const pDisputes = usePagination(disputes);
 
   const load = async () => {
     setLoading(true);
@@ -210,7 +214,7 @@ export default function DispatchDetail() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  sales.map((s) => (
+                  pSales.pageItems.map((s) => (
                     <TableRow key={s.id}>
                       <TableCell className="font-mono text-xs">
                         {s.code || "—"}
@@ -230,6 +234,7 @@ export default function DispatchDetail() {
               </TableBody>
             </Table>
           </div>
+          <pSales.Pag />
         </section>
 
         <section>
@@ -258,7 +263,7 @@ export default function DispatchDetail() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  returns.map((r) => (
+                  pReturns.pageItems.map((r) => (
                     <TableRow key={r.id}>
                       <TableCell>{r.date}</TableCell>
                       <TableCell>
@@ -275,6 +280,7 @@ export default function DispatchDetail() {
               </TableBody>
             </Table>
           </div>
+          <pReturns.Pag />
         </section>
 
         <section>
@@ -303,7 +309,7 @@ export default function DispatchDetail() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  disputes.map((dp) => (
+                  pDisputes.pageItems.map((dp) => (
                     <TableRow key={dp.id}>
                       <TableCell className="font-mono text-xs">
                         {dp.code || "—"}
@@ -320,6 +326,7 @@ export default function DispatchDetail() {
               </TableBody>
             </Table>
           </div>
+          <pDisputes.Pag />
         </section>
       </div>
     </div>

@@ -21,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -44,20 +45,24 @@ export default function Returns() {
     dispatch_id: "",
     date: today(),
   });
+  const { pageItems, Pag } = usePagination(rows);
 
   const load = async () => {
     setLoading(true);
-    const [r, p, u, dis] = await Promise.all([
-      base44.entities.Return.list("-created_date", 200),
-      base44.entities.Product.list(),
-      base44.entities.User.list().catch(() => []),
-      base44.entities.Dispatch.list("-created_date", 200),
-    ]);
-    setRows(r);
-    setProducts(p);
-    setUsers(u);
-    setDispatches(dis);
-    setLoading(false);
+    try {
+      const [r, p, u, dis] = await Promise.all([
+        base44.entities.Return.list("-created_date", 200),
+        base44.entities.Product.list(),
+        base44.entities.User.list().catch(() => []),
+        base44.entities.Dispatch.list("-created_date", 200),
+      ]);
+      setRows(r);
+      setProducts(p);
+      setUsers(u);
+      setDispatches(dis);
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => {
     load();
@@ -162,7 +167,7 @@ export default function Returns() {
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((r) => (
+              pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell>
@@ -190,6 +195,8 @@ export default function Returns() {
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
 import { Plus } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -41,6 +42,7 @@ export default function SupplierPayments() {
     note: "",
     date: today(),
   });
+  const { pageItems, Pag } = usePagination(rows);
 
   const load = async () => {
     setLoading(true);
@@ -153,7 +155,7 @@ export default function SupplierPayments() {
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((r) => (
+              pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell className="font-medium">
@@ -183,6 +185,8 @@ export default function SupplierPayments() {
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">

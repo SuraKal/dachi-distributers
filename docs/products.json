@@ -1,0 +1,394 @@
+[
+  {
+    "name": "Green Peas",
+    "category": "Canned Foods",
+    "description": "Sweet, tender green peas with a fresh flavor and vibrant color—ideal for soups, rice dishes, salads, curries, and side dishes. Nutritious and quick to cook.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1afd7317128.webp"
+  },
+  {
+    "name": "Hot Sauce",
+    "category": "Condiments & Sauces",
+    "description": "Bold and spicy sauce with a tangy kick, perfect for marinades, dips, sandwiches, and grilled dishes. Adds heat and flavor to every bite.",
+    "moq": 100,
+    "packaging": "36*88ml Pet Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17ea5e673b4.webp"
+  },
+  {
+    "name": "Vegan Mayonnaise",
+    "category": "Condiments & Sauces",
+    "description": "Creamy, plant-based mayonnaise with a rich, tangy flavor, perfect for sandwiches, salads, dips, and dressings. Adds smoothness and taste without any animal products.",
+    "moq": 100,
+    "packaging": "4*2L HDPE Bucket",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17e5aa65844.webp"
+  },
+  {
+    "name": "Chocolate Syrup",
+    "category": "Sweet Products",
+    "description": "Smooth and rich chocolate-flavored syrup, perfect for milkshakes, desserts, pancakes, and ice cream. Adds sweet, indulgent flavor to every treat.",
+    "moq": 100,
+    "packaging": "12x22oz (12x624g) HDPE Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a15d2d788123.webp"
+  },
+  {
+    "name": "Dijon Mustard",
+    "category": "Condiments & Sauces",
+    "description": "Smooth and tangy mustard with a sharp, distinctive flavor, perfect for sandwiches, dressings, marinades, and sauces. Adds a zesty kick to any dish.",
+    "moq": 100,
+    "packaging": "4*2L HDPE Bucket",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17e24cb9650.webp"
+  },
+  {
+    "name": "Mayonnaise Regular",
+    "category": "Condiments & Sauces",
+    "description": "Creamy and smooth regular mayonnaise made from high-quality ingredients with a rich, tangy flavor. Perfect for sandwiches, salads, burgers, and dips.",
+    "moq": 100,
+    "packaging": "12*32oz Glass Jar",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1af26a66767.webp"
+  },
+  {
+    "name": "Food Colours – Green, Yellow, Blue, Red",
+    "category": "Vinegar & Cooking Essentials",
+    "description": "Vibrant and eye-catching colors perfect for cakes, desserts, beverages, and pastries. Adds fun, attractive, and delicious appeal to any creation.",
+    "moq": 1000,
+    "packaging": "30*130ml Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a192c02f0fbe.webp"
+  },
+  {
+    "name": "Balsamic Vinegar 2L",
+    "category": "Vinegar & Cooking Essentials",
+    "description": "Rich and slightly sweet vinegar with a deep, complex flavor, perfect for salads, marinades, sauces, and drizzling over dishes. Adds elegance and a gourmet touch to every meal.",
+    "moq": 100,
+    "packaging": "8*2l HDPE Jerry Can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a192a9209d4e.webp"
+  },
+  {
+    "name": "Rice Vinegar",
+    "category": "Vinegar & Cooking Essentials",
+    "description": "Mild and slightly sweet vinegar, perfect for sushi, salads, marinades, and Asian dishes. Adds delicate flavor and enhances every recipe.",
+    "moq": 100,
+    "packaging": "12x500ml Pet Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1929c5b8e75.webp"
+  },
+  {
+    "name": "White Grape Vinegar",
+    "category": "Vinegar & Cooking Essentials",
+    "description": "Light and mildly tangy vinegar made from white grapes, perfect for dressings, marinades, and cooking. Adds a subtle fruity flavor to any dish.",
+    "moq": 100,
+    "packaging": "12x500ml Pet Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1928b9242b6.webp"
+  },
+  {
+    "name": "Extra Virgin Olive Oil",
+    "category": "Vinegar & Cooking Essentials",
+    "description": "Pure, cold-pressed olive oil with a rich, fruity flavor, perfect for cooking, dressings, marinades, and drizzling over salads. Adds healthy fats and a smooth taste to every dish.",
+    "moq": 100,
+    "packaging": "12x500ml Pet Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1927f96f8aa.webp"
+  },
+  {
+    "name": "Vinegar",
+    "category": "Vinegar & Cooking Essentials",
+    "description": "Sharp and tangy liquid perfect for pickling, cooking, dressings, and marinades. Adds flavor and enhances the taste of any dish.",
+    "moq": 100,
+    "packaging": "12*500ml Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a19276b2b18d.webp"
+  },
+  {
+    "name": "Red Grape Vinegar",
+    "category": "Vinegar & Cooking Essentials",
+    "description": "Tangy and flavorful vinegar made from red grapes, perfect for dressings, marinades, and sauces. Adds a rich, fruity taste to your dishes.",
+    "moq": 100,
+    "packaging": "12x500ml Pet Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1847bfb82ec.webp"
+  },
+  {
+    "name": "Vanilla Extract 2L",
+    "category": "Vinegar & Cooking Essentials",
+    "description": "A natural, aromatic extract with a rich vanilla flavor, perfect for enhancing the taste of cakes, desserts, pastries, and beverages. Adds depth and sweetness to any recipe.",
+    "moq": 100,
+    "packaging": "8*2l HDPE Jerry Can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a184341c6606.webp"
+  },
+  {
+    "name": "Pancake Syrup",
+    "category": "Sweet Products",
+    "description": "Sweet and smooth syrup, perfect for pouring over pancakes, waffles, and breakfast treats. Adds rich flavor and delicious sweetness to every bite.",
+    "moq": 100,
+    "packaging": "12x24 FL OZ (12x710ml) PET Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a18412696cd8.webp"
+  },
+  {
+    "name": "Caramel Syrup",
+    "category": "Sweet Products",
+    "description": "Smooth, rich syrup with a buttery caramel flavor—perfect for coffee, desserts, milkshakes, ice cream, pancakes, and pastries. Adds a warm, indulgent sweetness.",
+    "moq": 100,
+    "packaging": "12x22oz (12x624g) HDPE Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a18377b03ecc.webp"
+  },
+  {
+    "name": "Strawberry Jam",
+    "category": "Sweet Products",
+    "description": "Sweet and fruity jam made from ripe strawberries, perfect for spreading on bread, toast, pastries, or adding to desserts.",
+    "moq": 100,
+    "packaging": "12x22oz (12x624g) HDPE Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a183e869d785.webp"
+  },
+  {
+    "name": "Strawberry Syrup 2L",
+    "category": "Sweet Products",
+    "description": "Sweet and fruity syrup made with rich strawberry flavor—perfect for desserts, pancakes, waffles, milkshakes, ice cream, and beverages. Adds a bright color and delicious taste.",
+    "moq": 100,
+    "packaging": "8*2l HDPE Jerry Can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a183bd13a241.webp"
+  },
+  {
+    "name": "Fruit Cordial 2L",
+    "category": "Sweet Products",
+    "description": "Refreshing, sweet fruit-based drink concentrate, perfect for mixing with water or soda for a flavorful beverage.",
+    "moq": 100,
+    "packaging": "8*2l HDPE Jerry Can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a183a7145fec.webp"
+  },
+  {
+    "name": "Chocolate Syrup 2L",
+    "category": "Sweet Products",
+    "description": "Smooth and rich chocolate-flavored syrup, perfect for milkshakes, desserts, pancakes, and ice cream. Adds sweet, indulgent flavor to every treat.",
+    "moq": 100,
+    "packaging": "12x22oz (12x624g) HDPE Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1838d4bd435.webp"
+  },
+  {
+    "name": "Caramel Syrup",
+    "category": "Sweet Products",
+    "description": "Smooth, rich syrup with a buttery caramel flavor—perfect for coffee, desserts, milkshakes, ice cream, pancakes, and pastries. Adds a warm, indulgent sweetness.",
+    "moq": 100,
+    "packaging": "12x22oz (12x624g) HDPE Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a18377b03ecc.webp"
+  },
+  {
+    "name": "Fruit Cordial",
+    "category": "Sweet Products",
+    "description": "Refreshing, sweet fruit-based drink concentrate, perfect for mixing with water or soda for a flavorful beverage.",
+    "moq": 100,
+    "packaging": "12*710ml Pet Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1824ce3c980.webp"
+  },
+  {
+    "name": "Mango Jam",
+    "category": "Sweet Products",
+    "description": "Sweet and smooth jam made from ripe mangoes, perfect for spreading on bread, toast, and pastries.",
+    "moq": 100,
+    "packaging": "12*450gm Glass Jar",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a18237eefcff.webp"
+  },
+  {
+    "name": "Apple Cider Vinegar",
+    "category": "Vinegar & Cooking Essentials",
+    "description": "Natural, tangy vinegar made from fermented apples, perfect for dressings, marinades, and healthy drinks. Adds a zesty flavor and wholesome benefits to meals.",
+    "moq": 100,
+    "packaging": "12*500ml Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a18208d23f1a.webp"
+  },
+  {
+    "name": "Cut Green Beans",
+    "category": "Canned Foods",
+    "description": "Fresh, tender green beans cut for convenience, with a crisp texture and mild flavor—perfect for stir-fries, stews, salads, and side dishes. Ready to cook and evenly sized.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a181d1a07f57.webp"
+  },
+  {
+    "name": "Sliced Mushroom",
+    "category": "Canned Foods",
+    "description": "Fresh, cleanly sliced mushrooms with a mild, earthy flavor and tender texture—perfect for pizzas, pasta, sauces, soups, and quick stir-fries. Ready to use and cooks evenly.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1818c78c0b6.webp"
+  },
+  {
+    "name": "Whole Mushroom",
+    "category": "Canned Foods",
+    "description": "Fresh and tender mushrooms with a mild, earthy flavor, perfect for soups, stews, stir-fries, and sauces. Adds natural taste and texture to any dish.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a1801833f20e.webp"
+  },
+  {
+    "name": "Baked Beans",
+    "category": "Canned Foods",
+    "description": "Soft and flavorful beans cooked in a rich, savory sauce, perfect for breakfasts, sandwiches, and side dishes. Adds hearty taste and protein to any meal.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17ff3e6bb73.webp"
+  },
+  {
+    "name": "Sweet Corn",
+    "category": "Canned Foods",
+    "description": "Tender and naturally sweet kernels, perfect for salads, soups, stir-fries, and side dishes. Adds vibrant color and delightful flavor to every meal.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17fc53277b6.webp"
+  },
+  {
+    "name": "Fava Beans",
+    "category": "Canned Foods",
+    "description": "Nutritious and tender beans with a mild, earthy flavor, perfect for stews, salads, soups, and side dishes. Adds protein and wholesome goodness to any meal.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17fa771cdad.webp"
+  },
+  {
+    "name": "White Beans",
+    "category": "Canned Foods",
+    "description": "Tender and mild-flavored beans, perfect for soups, stews, salads, and casseroles. Adds protein, fiber, and wholesome taste to every meal.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17f77a8484d.webp"
+  },
+  {
+    "name": "Black Beans",
+    "category": "Canned Foods",
+    "description": "Nutritious, tender beans with a rich, earthy flavor and firm texture—ideal for stews, salads, rice dishes, soups, and vegetarian meals. High in protein and fiber.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17f59c73ea2.webp"
+  },
+  {
+    "name": "Chickpeas",
+    "category": "Canned Foods",
+    "description": "Nutritious and tender legumes with a mild, nutty flavor, perfect for stews, salads, curries, and side dishes.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a15d1ef068cf.webp"
+  },
+  {
+    "name": "Large Butter Beans",
+    "category": "Canned Foods",
+    "description": "Large, tender beans with a creamy texture and mild flavor, perfect for stews, salads, soups, and side dishes. Adds richness and nutrition to a variety of meals.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17f17a6de58.webp"
+  },
+  {
+    "name": "Red Kidney Beans",
+    "category": "Canned Foods",
+    "description": "Firm, hearty beans with a rich flavor, perfect for stews, curries, soups, and rice dishes. Adds protein, color, and satisfying texture to meals.",
+    "moq": 100,
+    "packaging": "12*400gm Metal can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17eff918512.webp"
+  },
+  {
+    "name": "Ketchup 2L",
+    "category": "Tomato Product",
+    "description": "Smooth and tangy tomato sauce, perfect for burgers, fries, sandwiches, and snacks. Adds a classic sweet and savory flavor to every bite.",
+    "moq": 100,
+    "packaging": "8*2l HDPE Jerry Can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17ec6cb94a8.webp"
+  },
+  {
+    "name": "Hot Sauce",
+    "category": "Condiments & Sauces",
+    "description": "Bold and spicy sauce with a tangy kick, perfect for marinades, dips, sandwiches, and grilled dishes. Adds heat and flavor to every bite.",
+    "moq": 100,
+    "packaging": "12x16oz (12x473ml) Glass Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17ea5e673b4.webp"
+  },
+  {
+    "name": "Real Mayonnaise With Olive Oil 2L",
+    "category": "Condiments & Sauces",
+    "description": "Smooth and creamy mayonnaise made with olive oil, perfect for sandwiches, salads, dips, and dressings. Delivers rich taste with a light, refined flavor.",
+    "moq": 100,
+    "packaging": "4*2L HDPE Bucket",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17e997a0631.webp"
+  },
+  {
+    "name": "Dark Soy Sauce",
+    "category": "Condiments & Sauces",
+    "description": "Rich and full-bodied dark soy sauce with a deep color and bold flavor, perfect for marinades, stir-fries, and slow-cooked dishes. Ideal for bulk use in kitchens and food service.",
+    "moq": 100,
+    "packaging": "12x500ml Glass Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17e86120ba3.webp"
+  },
+  {
+    "name": "Hot Ketchup",
+    "category": "Condiments & Sauces",
+    "description": "Tangy and spicy tomato sauce, perfect for burgers, fries, sandwiches, and snacks. Adds a zesty kick and bold flavor to every bite.",
+    "moq": 100,
+    "packaging": "24x12oz (24x340g) Glass Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17e6d9e45b5.webp"
+  },
+  {
+    "name": "Vegan Mayonnaise",
+    "category": "Condiments & Sauces",
+    "description": "Creamy, plant-based mayonnaise with a rich, tangy flavor, perfect for sandwiches, salads, dips, and dressings. Adds smoothness and taste without any animal products.",
+    "moq": 100,
+    "packaging": "12x16oz (12x473ml) Glass Jar",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17e5aa65844.webp"
+  },
+  {
+    "name": "Dijon Mustard",
+    "category": "Condiments & Sauces",
+    "description": "Smooth and tangy mustard with a sharp, distinctive flavor, perfect for sandwiches, dressings, marinades, and sauces. Adds a zesty kick to any dish.",
+    "moq": 100,
+    "packaging": "12*450gm Glass Jar",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17e24cb9650.webp"
+  },
+  {
+    "name": "Sweet Chili Sauce",
+    "category": "Condiments & Sauces",
+    "description": "Sweet and mildly spicy sauce, perfect for dipping, glazing, or adding flavor to appetizers, stir-fries, and snacks.",
+    "moq": 100,
+    "packaging": "24x12oz (24x340g) Glass Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17e19698c60.webp"
+  },
+  {
+    "name": "Light Soy Sauce",
+    "category": "Condiments & Sauces",
+    "description": "Rich and full-bodied Light soy sauce with a deep color and bold flavor, perfect for marinades, stir-fries, and slow-cooked dishes. Ideal for bulk use in kitchens and food service.",
+    "moq": 100,
+    "packaging": "24x12oz (24x340g) Glass Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17dca83a976.webp"
+  },
+  {
+    "name": "Tomato Ketchup",
+    "category": "Tomato Product",
+    "description": "Rich and tangy tomato ketchup made from ripe tomatoes, perfect for dipping, burgers, fries, and all your favorite dishes.",
+    "moq": 100,
+    "packaging": "24x12oz (24x340g) Glass Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17d9e2ec042.webp"
+  },
+  {
+    "name": "Mustard",
+    "category": "Condiments & Sauces",
+    "description": "Mustard is a tangy, flavorful condiment made from mustard seeds, adding a sharp kick and rich aroma to sandwiches, sauces, marinades, and a wide variety of dishes.",
+    "moq": 100,
+    "packaging": "12x250g HDPE Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17d87970a87.webp"
+  },
+  {
+    "name": "Barbecue Sauce",
+    "category": "Condiments & Sauces",
+    "description": "Smoky and tangy sauce, perfect for grilling, marinating, sandwiches, and dips. Adds bold flavor and a savory kick to any dish.",
+    "moq": 100,
+    "packaging": "12x18oz (12x510g) Pet Bottle",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17d7b67577d.webp"
+  },
+  {
+    "name": "Tomato Paste",
+    "category": "Tomato Product",
+    "description": "Tomato paste is a thick, concentrated product made from ripe tomatoes that are cooked and blended to create a rich flavor and deep red color. It is commonly used to enhance the taste, color, and texture of sauces, soups, and many cooked dishes.",
+    "moq": 100,
+    "packaging": "12x400g Metal Can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17d62f65855.webp"
+  },
+  {
+    "name": "Tomato Paste",
+    "category": "Tomato Product",
+    "description": "Tomato paste is a thick, concentrated product made from ripe tomatoes that are cooked and blended to create a rich flavor and deep red color. It is commonly used to enhance the taste, color, and texture of sauces, soups, and many cooked dishes.",
+    "moq": 100,
+    "packaging": "12x850g Metal Can",
+    "image": "https://dachimanufacturing.com/Storage/uploads/products/6a17d62f65855.webp"
+  }
+]

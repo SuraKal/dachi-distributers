@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<body>
+<script>
+  // TEMPORARY test helper: seeds a local session for a demo role then redirects.
+  // Removed after QA. NEVER ship this.
+  const q = new URLSearchParams(location.search);
+  const role = q.get("role") || "admin";
+  const target = q.get("path") || "/";
+  const phones = {
+    admin: "+256700000001",
+    owner: "+256700000002",
+    sales_manager: "+256700000003",
+    sales_agent: "+256700000004",
+  };
+  const phone = phones[role] || phones.admin;
+  localStorage.removeItem("distributor_local_db_v1");
+  localStorage.removeItem("distributor_local_session");
+  localStorage.setItem(
+    "distributor_local_session",
+    JSON.stringify({
+      user: { id: "boot-" + role, phone: phone, full_name: role, role: role },
+      token: "boot-token",
+    }),
+  );
+  location.replace(target);
+</script>
+</body>
+</html>

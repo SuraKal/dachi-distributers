@@ -24,6 +24,7 @@ import {
 import FileInput from "@/components/FileInput";
 import { Image } from "@/components/ui/image";
 import { Plus, Pencil, Boxes, History, Package } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const unitTypes = [
@@ -73,6 +74,7 @@ export default function Products() {
   const [histOpen, setHistOpen] = useState(false);
   const [histProduct, setHistProduct] = useState(null);
   const [hist, setHist] = useState([]);
+  const { pageItems, Pag } = usePagination(rows, 8);
 
   const load = async () => {
     setLoading(true);
@@ -193,96 +195,84 @@ export default function Products() {
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead></TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>SKU</TableHead>
-              <TableHead>Unit</TableHead>
-              <TableHead>Selling Price</TableHead>
-              <TableHead>Acquisition Cost</TableHead>
-              <TableHead>Stock</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell
-                  colSpan={8}
-                  className="text-center text-muted-foreground py-8"
-                >
-                  Loading…
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={8}
-                  className="text-center text-muted-foreground py-8"
-                >
-                  No products yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    {r.image_url ? (
-                      <Image
-                        src={r.image_url}
-                        fittingType="fill"
-                        className="h-10 w-10 rounded-md"
-                      />
-                    ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
-                        <Package className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-medium">{r.name}</TableCell>
-                  <TableCell>{r.sku || "—"}</TableCell>
-                  <TableCell>{unitLabel(r)}</TableCell>
-                  <TableCell>
+      {loading ? (
+        <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">
+          Loading…
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">
+          No products yet.
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {pageItems.map((r) => (
+            <div
+              key={r.id}
+              className="overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
+            >
+              <div className="relative aspect-square w-full bg-muted">
+                {r.image_url ? (
+                  <Image
+                    src={r.image_url}
+                    alt={r.name}
+                    fittingType="cover"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-muted">
+                    <Package className="h-10 w-10 text-muted-foreground" />
+                  </div>
+                )}
+              </div>
+              <div className="p-3">
+                <p className="truncate font-medium">{r.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {r.sku || "—"} · {unitLabel(r)}
+                </p>
+                <div className="mt-2 flex items-baseline justify-between">
+                  <p className="text-sm font-semibold">
                     {(r.selling_price || 0).toLocaleString()}
-                  </TableCell>
-                  <TableCell>
-                    {(r.acquisition_cost || 0).toLocaleString()}
-                  </TableCell>
-                  <TableCell>{r.stock_quantity || 0}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <button
-                        onClick={() => openAdjust(r)}
-                        title="Adjust stock"
-                        className="rounded p-1.5 hover:bg-accent"
-                      >
-                        <Boxes className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => openHistory(r)}
-                        title="History"
-                        className="rounded p-1.5 hover:bg-accent"
-                      >
-                        <History className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => openEdit(r)}
-                        title="Edit"
-                        className="rounded p-1.5 hover:bg-accent"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    cost {(r.acquisition_cost || 0).toLocaleString()}
+                  </p>
+                </div>
+                <div className="mt-2 flex items-center justify-between">
+                  <p className="text-xs">
+                    <span className="text-muted-foreground">Stock </span>
+                    <b>{r.stock_quantity || 0}</b>
+                  </p>
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => openAdjust(r)}
+                      title="Adjust stock"
+                      className="rounded p-1.5 hover:bg-accent"
+                    >
+                      <Boxes className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => openHistory(r)}
+                      title="History"
+                      className="rounded p-1.5 hover:bg-accent"
+                    >
+                      <History className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => openEdit(r)}
+                      title="Edit"
+                      className="rounded p-1.5 hover:bg-accent"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Pag />
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="max-w-lg">

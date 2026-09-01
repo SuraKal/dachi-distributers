@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
 import { Plus, Check, AlertTriangle, Trash2, Eye } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const statusColor = {
   pending: "bg-amber-100 text-amber-800",
@@ -61,6 +62,7 @@ export default function Sales() {
     transfer_proof_url: "",
     items: [],
   });
+  const { pageItems, Pag } = usePagination(rows);
 
   const load = async () => {
     setLoading(true);
@@ -277,7 +279,7 @@ export default function Sales() {
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((r) => (
+              pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="font-mono text-xs">
                     {r.code || "—"}
@@ -350,6 +352,8 @@ export default function Sales() {
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
 
       {/* Record sale */}
       <Dialog open={open} onOpenChange={setOpen}>

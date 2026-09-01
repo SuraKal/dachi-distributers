@@ -21,6 +21,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { ShieldCheck, UserCog } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const roles = ["admin", "owner", "sales_manager", "sales_agent"];
 
@@ -34,6 +35,7 @@ export default function Users() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("sales_agent");
   const [saving, setSaving] = useState(false);
+  const { pageItems, Pag } = usePagination(users);
 
   const load = async () => {
     try {
@@ -164,7 +166,7 @@ export default function Users() {
               </TableRow>
             )}
             {!loading &&
-              users.map((u) => (
+              pageItems.map((u) => (
                 <TableRow key={u.id}>
                   <TableCell className="font-medium">
                     {u.full_name || "—"}
@@ -194,6 +196,8 @@ export default function Users() {
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
 
       <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="h-4 w-4" /> Invited users appear here after they

@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus, Check } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 import ProofInput from "@/components/ProofInput";
 
 export default function ClientPayments() {
@@ -35,6 +36,7 @@ export default function ClientPayments() {
     proof_url: "",
     date: new Date().toISOString().slice(0, 10),
   });
+  const { pageItems, Pag } = usePagination(rows);
 
   const load = async () => {
     setLoading(true);
@@ -138,7 +140,7 @@ export default function ClientPayments() {
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((r) => (
+              pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell>{r.client_name}</TableCell>
@@ -167,6 +169,8 @@ export default function ClientPayments() {
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">

@@ -15,6 +15,7 @@ import {
   Undo2,
   Scale,
 } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const roleLabels = {
   admin: "Admin",
@@ -212,7 +213,10 @@ export default function Dashboard() {
 
   const cards = allCards.filter((c) => c.roles.includes(role));
   const canSeeProducts = ["admin", "owner", "sales_manager"].includes(role);
-  const previewProducts = products.slice(0, 6);
+  const {
+    pageItems: previewProducts,
+    Pag: ProductsPag,
+  } = usePagination(products);
 
   return (
     <div>
@@ -273,21 +277,24 @@ export default function Dashboard() {
               <Link
                 key={p.id}
                 to="/products"
-                className="flex items-center gap-3 rounded-xl border bg-card p-3 hover:shadow-md transition-shadow"
+                className="overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
               >
-                {p.image_url ? (
-                  <Image
-                    src={p.image_url}
-                    fittingType="fill"
-                    className="h-14 w-14 rounded-lg"
-                  />
-                ) : (
-                  <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-muted">
-                    <Package className="h-6 w-6 text-muted-foreground" />
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p className="font-medium truncate">{p.name}</p>
+                <div className="relative aspect-square w-full bg-muted">
+                  {p.image_url ? (
+                    <Image
+                      src={p.image_url}
+                      alt={p.name}
+                      fittingType="cover"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-muted">
+                      <Package className="h-10 w-10 text-muted-foreground" />
+                    </div>
+                  )}
+                </div>
+                <div className="p-3">
+                  <p className="truncate font-medium">{p.name}</p>
                   <p className="text-sm text-muted-foreground">
                     {(p.selling_price || 0).toLocaleString()} · stock{" "}
                     {p.stock_quantity || 0}
@@ -296,6 +303,7 @@ export default function Dashboard() {
               </Link>
             ))}
           </div>
+          <ProductsPag />
         </div>
       )}
     </div>

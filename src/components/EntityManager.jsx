@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
+import usePagination from "@/components/PaginationControls";
 
 /**
  * @param {object} props
@@ -47,6 +48,7 @@ export default function EntityManager({
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
+  const { pageItems, Pag } = usePagination(rows);
 
   const load = async () => {
     setLoading(true);
@@ -149,7 +151,7 @@ export default function EntityManager({
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((row) => (
+              pageItems.map((row) => (
                 <TableRow key={row.id}>
                   {columns.map((c, idx) => (
                     <TableCell key={c.key}>
@@ -189,6 +191,8 @@ export default function EntityManager({
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg">

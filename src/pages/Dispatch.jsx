@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
 import { Plus, Eye } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const genCode = (p) =>
@@ -64,32 +65,36 @@ export default function Dispatch() {
     date: today(),
     selected: [],
   });
+  const { pageItems, Pag } = usePagination(rows);
 
   const load = async () => {
     setLoading(true);
-    const [d, p, u] = await Promise.all([
-      base44.entities.Dispatch.list("-created_date", 200),
-      base44.entities.Product.list(),
-      base44.entities.User.list().catch(() => []),
-    ]);
-    let list = d;
-    if (isAgent)
-      list = d.filter(
-        (x) =>
-          x.to_user_id === user.id ||
-          (x.agent_ids || "").split(",").includes(user.id),
-      );
-    else if (role === "sales_manager")
-      list = d.filter(
-        (x) =>
-          x.from_user_id === user.id ||
-          x.to_user_id === user.id ||
-          (x.agent_ids || "").split(",").includes(user.id),
-      );
-    setRows(list);
-    setProducts(p);
-    setUsers(u);
-    setLoading(false);
+    try {
+      const [d, p, u] = await Promise.all([
+        base44.entities.Dispatch.list("-created_date", 200),
+        base44.entities.Product.list(),
+        base44.entities.User.list().catch(() => []),
+      ]);
+      let list = d;
+      if (isAgent)
+        list = d.filter(
+          (x) =>
+            x.to_user_id === user.id ||
+            (x.agent_ids || "").split(",").includes(user.id),
+        );
+      else if (role === "sales_manager")
+        list = d.filter(
+          (x) =>
+            x.from_user_id === user.id ||
+            x.to_user_id === user.id ||
+            (x.agent_ids || "").split(",").includes(user.id),
+        );
+      setRows(list);
+      setProducts(p);
+      setUsers(u);
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => {
     load();
@@ -307,7 +312,7 @@ export default function Dispatch() {
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((r) => (
+              pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="font-mono text-xs">
                     {r.code || "—"}
@@ -375,6 +380,8 @@ export default function Dispatch() {
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">

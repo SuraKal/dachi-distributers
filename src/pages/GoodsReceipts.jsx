@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
 import { Plus, Paperclip } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -45,6 +46,7 @@ export default function GoodsReceipts() {
     evidence_url: "",
     date: today(),
   });
+  const { pageItems, Pag } = usePagination(rows);
 
   const load = async () => {
     setLoading(true);
@@ -168,7 +170,7 @@ export default function GoodsReceipts() {
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((r) => (
+              pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell>{r.supplier_name}</TableCell>
@@ -204,6 +206,8 @@ export default function GoodsReceipts() {
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">

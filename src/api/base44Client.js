@@ -245,16 +245,18 @@ const knownEntities = [
 const entities = {};
 knownEntities.forEach((name) => {
   entities[name] = {
-    list: (sortField, limit) => localStore.list(name, sortField, limit),
-    filter: (criteria, sortField, limit) =>
+    // Async like the real @base44/sdk so call sites can chain `.catch()` on
+    // list/get/filter results (e.g. User.list().catch(...)).
+    list: async (sortField, limit) => localStore.list(name, sortField, limit),
+    filter: async (criteria, sortField, limit) =>
       localStore.filter(name, criteria, sortField, limit),
-    get: (id) => localStore.get(name, id),
-    create: (data) => localStore.create(name, data),
-    bulkCreate: (rows) => localStore.bulkCreate(name, rows),
-    update: (id, data) => localStore.update(name, id, data),
-    bulkUpdate: (records) => localStore.bulkUpdate(name, records),
-    delete: (id) => localStore.delete(name, id),
-    deleteMany: () => {
+    get: async (id) => localStore.get(name, id),
+    create: async (data) => localStore.create(name, data),
+    bulkCreate: async (rows) => localStore.bulkCreate(name, rows),
+    update: async (id, data) => localStore.update(name, id, data),
+    bulkUpdate: async (records) => localStore.bulkUpdate(name, records),
+    delete: async (id) => localStore.delete(name, id),
+    deleteMany: async () => {
       // No-op: used only by the Base44 seeder (not by the app).
       return [];
     },

@@ -23,6 +23,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { ClipboardList, Check, X, Forward } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const statusVariant = {
   submitted: "secondary",
@@ -42,6 +43,7 @@ export default function DailyReports() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ report_date: today(), summary: "" });
   const [saving, setSaving] = useState(false);
+  const { pageItems, Pag } = usePagination(reports);
 
   const load = async () => {
     try {
@@ -231,7 +233,7 @@ export default function DailyReports() {
                 </TableCell>
               </TableRow>
             )}
-            {reports.map((r) => (
+            {pageItems.map((r) => (
               <TableRow key={r.id}>
                 <TableCell className="font-medium">{r.agent_name}</TableCell>
                 <TableCell>{r.report_date}</TableCell>
@@ -288,6 +290,8 @@ export default function DailyReports() {
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
     </div>
   );
 }

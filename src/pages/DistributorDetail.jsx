@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ArrowLeft, Flag } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const genCode = (p) =>
@@ -38,36 +39,42 @@ export default function DistributorDetail() {
   const [flagOpen, setFlagOpen] = useState(false);
   const [flag, setFlag] = useState({ reason: "", date: today() });
   const [saving, setSaving] = useState(false);
+  const pSales = usePagination(sales);
+  const pReturns = usePagination(returns);
+  const pDisputes = usePagination(disputes);
 
   const load = async () => {
     setLoading(true);
-    const [d, allSales, allReturns, allDisputes] = await Promise.all([
-      base44.entities.IndividualDistributor.get(id).catch(() => null),
-      base44.entities.Sale.list("-created_date", 500),
-      base44.entities.Return.list("-created_date", 500),
-      base44.entities.Dispute.filter({ distributor_id: id }),
-    ]);
-    setDist(d);
-    if (d) {
-      setSales(
-        allSales
-          .filter(
-            (s) =>
-              s.seller_type === "individual_distributor" &&
-              s.seller_name === d.name,
-          )
-          .sort((a, b) => (b.date || "").localeCompare(a.date || "")),
+    try {
+      const [d, allSales, allReturns, allDisputes] = await Promise.all([
+        base44.entities.IndividualDistributor.get(id).catch(() => null),
+        base44.entities.Sale.list("-created_date", 500),
+        base44.entities.Return.list("-created_date", 500),
+        base44.entities.Dispute.filter({ distributor_id: id }),
+      ]);
+      setDist(d);
+      if (d) {
+        setSales(
+          allSales
+            .filter(
+              (s) =>
+                s.seller_type === "individual_distributor" &&
+                s.seller_name === d.name,
+            )
+            .sort((a, b) => (b.date || "").localeCompare(a.date || "")),
+        );
+        setReturns(
+          allReturns
+            .filter((r) => r.from_name === d.name)
+            .sort((a, b) => (b.date || "").localeCompare(a.date || "")),
+        );
+      }
+      setDisputes(
+        allDisputes.sort((a, b) => (b.date || "").localeCompare(a.date || "")),
       );
-      setReturns(
-        allReturns
-          .filter((r) => r.from_name === d.name)
-          .sort((a, b) => (b.date || "").localeCompare(a.date || "")),
-      );
+    } finally {
+      setLoading(false);
     }
-    setDisputes(
-      allDisputes.sort((a, b) => (b.date || "").localeCompare(a.date || "")),
-    );
-    setLoading(false);
   };
   useEffect(() => {
     load();
@@ -157,7 +164,7 @@ export default function DistributorDetail() {
                 </TableCell>
               </TableRow>
             ) : (
-              sales.map((r) => (
+              pSales.pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell>{r.client_name}</TableCell>
@@ -172,6 +179,7 @@ export default function DistributorDetail() {
           </TableBody>
         </Table>
       </div>
+      <pSales.Pag />
 
       <h2 className="text-lg font-semibold mb-2">Returns</h2>
       <div className="rounded-xl border bg-card mb-6 overflow-x-auto">
@@ -195,7 +203,7 @@ export default function DistributorDetail() {
                 </TableCell>
               </TableRow>
             ) : (
-              returns.map((r) => (
+              pReturns.pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell>{r.product_name}</TableCell>
@@ -207,6 +215,7 @@ export default function DistributorDetail() {
           </TableBody>
         </Table>
       </div>
+      <pReturns.Pag />
 
       <h2 className="text-lg font-semibold mb-2">Disputes</h2>
       <div className="rounded-xl border bg-card overflow-x-auto">
@@ -230,7 +239,7 @@ export default function DistributorDetail() {
                 </TableCell>
               </TableRow>
             ) : (
-              disputes.map((r) => (
+              pDisputes.pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell className="max-w-xs">{r.reason}</TableCell>
@@ -244,6 +253,7 @@ export default function DistributorDetail() {
           </TableBody>
         </Table>
       </div>
+      <pDisputes.Pag />
 
       <Dialog open={flagOpen} onOpenChange={setFlagOpen}>
         <DialogContent className="max-w-md">

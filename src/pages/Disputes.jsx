@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus } from "lucide-react";
+import usePagination from "@/components/PaginationControls";
 
 export default function Disputes() {
   const [rows, setRows] = useState([]);
@@ -37,6 +38,19 @@ export default function Disputes() {
   const [resolution, setResolution] = useState("");
   const [query, setQuery] = useState("");
   const [dispatches, setDispatches] = useState([]);
+  const filtered = useMemo(
+    () =>
+      rows.filter(
+        (r) =>
+          !query ||
+          (r.code || "").toLowerCase().includes(query.toLowerCase()) ||
+          (r.client_name || r.distributor_name || "")
+            .toLowerCase()
+            .includes(query.toLowerCase()),
+      ),
+    [rows, query],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
   const genCode = (p) =>
     `${p}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).toUpperCase().slice(2, 6)}`;
 
@@ -148,18 +162,7 @@ export default function Disputes() {
                 </TableCell>
               </TableRow>
             ) : (
-              rows
-                .filter(
-                  (r) =>
-                    !query ||
-                    (r.code || "")
-                      .toLowerCase()
-                      .includes(query.toLowerCase()) ||
-                    (r.client_name || r.distributor_name || "")
-                      .toLowerCase()
-                      .includes(query.toLowerCase()),
-                )
-                .map((r) => (
+              pageItems.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell className="font-mono text-xs">
                       {r.code || "—"}
@@ -199,6 +202,8 @@ export default function Disputes() {
           </TableBody>
         </Table>
       </div>
+
+      <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">

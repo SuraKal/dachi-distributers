@@ -1,5 +1,6 @@
 // Local seed data for the Distributor app. Replaces the data that used to be
 // seeded into the Base44 backend and mirrors the shapes that the pages expect.
+import productsCatalog from "../../docs/products.json";
 
 export const SEED_USERS = [
   {
@@ -72,29 +73,59 @@ export function buildSeedData() {
   const uname = (u) => (u && (u.full_name || u.phone)) || "—";
 
   const suppliers = [
-    { name: "Fresh Farms Co.", phone: "+256700111222", premium: true, payable_balance: 120000 },
-    { name: "Global Grains Ltd", phone: "+256700333444", premium: false, payable_balance: 85000 },
-    { name: "Pure Oil Industries", phone: "+256700555666", premium: true, payable_balance: 200000 },
-    { name: "Daily Dairy Suppliers", phone: "+256700777888", premium: false, payable_balance: 45000 },
+    { name: "Dachi Food Industry", phone: "+256701111222", premium: true, payable_balance: 450000 },
   ];
 
-  const img = {
-    rice: "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/59798e00a_generated_image.png",
-    oil: "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a8143692a_generated_image.png",
-    sugar: "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/62c6780e0_generated_image.png",
-    flour: "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/e326747a5_generated_image.png",
-    water: "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a52bd0c20_generated_image.png",
-    soap: "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/91f0870f0_generated_image.png",
+  const priceBase = {
+    "Sweet Products": { sell: 18000, acq: 12000 },
+    "Canned Foods": { sell: 10000, acq: 6800 },
+    "Condiments & Sauces": { sell: 14000, acq: 9500 },
+    "Vinegar & Cooking Essentials": { sell: 12000, acq: 8000 },
+    "Tomato Product": { sell: 11000, acq: 7400 },
   };
 
-  const products = [
-    { id: "p-1", name: "Long Grain Rice", sku: "RICE-5KG", unit_type: "kilo", unit_size: 5, selling_price: 12000, acquisition_cost: 9000, stock_quantity: 480, image_url: img.rice },
-    { id: "p-2", name: "Cooking Oil", sku: "OIL-2L", unit_type: "liter", unit_size: 2, selling_price: 8000, acquisition_cost: 6000, stock_quantity: 290, image_url: img.oil },
-    { id: "p-3", name: "Granulated Sugar", sku: "SUG-1KG", unit_type: "kilo", unit_size: 1, selling_price: 5000, acquisition_cost: 3500, stock_quantity: 760, image_url: img.sugar },
-    { id: "p-4", name: "Wheat Flour", sku: "FLR-2KG", unit_type: "kilo", unit_size: 2, selling_price: 6000, acquisition_cost: 4200, stock_quantity: 540, image_url: img.flour },
-    { id: "p-5", name: "Packaged Water", sku: "WTR-12PK", unit_type: "carton", unit_size: 12, selling_price: 15000, acquisition_cost: 10000, stock_quantity: 190, image_url: img.water },
-    { id: "p-6", name: "Detergent Soap", sku: "SOAP-6PK", unit_type: "pack", unit_size: 6, selling_price: 9000, acquisition_cost: 6500, stock_quantity: 380, image_url: img.soap },
-  ];
+  const parseUnit = (packaging) => {
+    const units = [
+      { re: /(\d+(?:\.\d+)?)\s*(ml|ML)\b/, t: "ml" },
+      { re: /(\d+(?:\.\d+)?)\s*(kg)\b/, t: "kilo" },
+      { re: /(\d+(?:\.\d+)?)\s*(gm|g)\b/, t: "gram" },
+      { re: /(\d+(?:\.\d+)?)\s*([Ll])\b/, t: "liter" },
+      { re: /(\d+(?:\.\d+)?)\s*(oz)\b/, t: "other", piece: true },
+    ];
+    for (const u of units) {
+      const m = u.re.exec(packaging);
+      if (m) {
+        if (u.piece) return { unit_type: "piece", unit_size: 1 };
+        return { unit_type: u.t, unit_size: Number(m[1]) };
+      }
+    }
+    return { unit_type: "pack", unit_size: 1 };
+  };
+
+  const products = productsCatalog.map((cat, i) => {
+    const base = priceBase[cat.category] || { sell: 10000, acq: 7000 };
+    const selling = base.sell + ((i * 7) % 5) * 1000;
+    const unit = parseUnit(cat.packaging);
+    const slug = `${cat.name} ${unit.unit_size !== 1 ? unit.unit_size + unit.unit_type : ""}`
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    return {
+      id: `p-${i + 1}`,
+      name: cat.name,
+      sku: slug.slice(0, 28) || `PRD-${i + 1}`,
+      unit_type: unit.unit_type,
+      unit_size: unit.unit_size,
+      selling_price: selling,
+      acquisition_cost: Math.round(selling * 0.68),
+      stock_quantity: 120 + ((i * 37) % 500),
+      image_url: cat.image,
+      category: cat.category,
+      description: cat.description,
+      moq: cat.moq,
+      packaging: cat.packaging,
+    };
+  });
   const P = (i) => products[i];
 
   const clients = [
@@ -119,27 +150,30 @@ export function buildSeedData() {
   const grpAgentNames = grpAgents.map(uname).join(", ");
 
   const dispatches = [
-    { id: "dch-1", code: "DCH-0001", from_user_id: pickUser(admins, 0).id, from_name: uname(pickUser(admins, 0)), from_type: "admin", to_user_id: pickUser(agents, 0).id, to_name: uname(pickUser(agents, 0)), to_type: "sales_agent", is_group: false, product_id: P(0).id, product_name: P(0).name, unit: unitOf(P(0)), quantity: 80, payment_method: "cash", cash_amount: 960000, credit_amount: 0, status: "accepted", note: "Rice for northern route", date: D(16) },
-    { id: "dch-2", code: "DCH-0002", from_user_id: pickUser(admins, 0).id, from_name: uname(pickUser(admins, 0)), from_type: "admin", to_user_id: pickUser(managers, 0).id, to_name: uname(pickUser(managers, 0)), to_type: "sales_manager", is_group: false, product_id: P(1).id, product_name: P(1).name, unit: unitOf(P(1)), quantity: 60, payment_method: "credit", cash_amount: 0, credit_amount: 480000, status: "accepted", note: "Oil on credit to manager", date: D(14) },
-    { id: "dch-3", code: "DCH-0003", from_user_id: pickUser(admins, 0).id, from_name: uname(pickUser(admins, 0)), from_type: "admin", to_user_id: "", to_name: "Group", to_type: "sales_agent", is_group: true, agent_ids: grpAgentIds, agent_names: grpAgentNames, product_id: P(4).id, product_name: P(4).name, unit: unitOf(P(4)), quantity: 100, payment_method: "transfer", cash_amount: 0, credit_amount: 0, transfer_reference: "TXN-DCH-3301", proof_url: img.water, status: "pending", note: "Group water campaign", date: D(10) },
-    { id: "dch-4", code: "DCH-0004", from_user_id: pickUser(managers, 0).id, from_name: uname(pickUser(managers, 0)), from_type: "sales_manager", to_user_id: pickUser(agents, 1).id, to_name: uname(pickUser(agents, 1)), to_type: "sales_agent", is_group: false, product_id: P(2).id, product_name: P(2).name, unit: unitOf(P(2)), quantity: 40, payment_method: "split", cash_amount: 100000, credit_amount: 100000, status: "completed", note: "Sugar dispatch", date: D(8) },
+    { id: "dch-1", code: "DCH-0001", from_user_id: pickUser(admins, 0).id, from_name: uname(pickUser(admins, 0)), from_type: "admin", to_user_id: pickUser(agents, 0).id, to_name: uname(pickUser(agents, 0)), to_type: "sales_agent", is_group: false, product_id: P(0).id, product_name: P(0).name, unit: unitOf(P(0)), quantity: 80, payment_method: "cash", cash_amount: P(0).selling_price * 80, credit_amount: 0, status: "accepted", note: `${P(0).name} for northern route`, date: D(16) },
+    { id: "dch-2", code: "DCH-0002", from_user_id: pickUser(admins, 0).id, from_name: uname(pickUser(admins, 0)), from_type: "admin", to_user_id: pickUser(managers, 0).id, to_name: uname(pickUser(managers, 0)), to_type: "sales_manager", is_group: false, product_id: P(1).id, product_name: P(1).name, unit: unitOf(P(1)), quantity: 60, payment_method: "credit", cash_amount: 0, credit_amount: P(1).selling_price * 60, status: "accepted", note: `${P(1).name} on credit to manager`, date: D(14) },
+    { id: "dch-3", code: "DCH-0003", from_user_id: pickUser(admins, 0).id, from_name: uname(pickUser(admins, 0)), from_type: "admin", to_user_id: "", to_name: "Group", to_type: "sales_agent", is_group: true, agent_ids: grpAgentIds, agent_names: grpAgentNames, product_id: P(4).id, product_name: P(4).name, unit: unitOf(P(4)), quantity: 100, payment_method: "transfer", cash_amount: 0, credit_amount: 0, transfer_reference: "TXN-DCH-3301", proof_url: P(4).image_url, status: "pending", note: `Group ${P(4).name} campaign`, date: D(10) },
+    { id: "dch-4", code: "DCH-0004", from_user_id: pickUser(managers, 0).id, from_name: uname(pickUser(managers, 0)), from_type: "sales_manager", to_user_id: pickUser(agents, 1).id, to_name: uname(pickUser(agents, 1)), to_type: "sales_agent", is_group: false, product_id: P(2).id, product_name: P(2).name, unit: unitOf(P(2)), quantity: 40, payment_method: "split", cash_amount: Math.round((P(2).selling_price * 40) / 2), credit_amount: P(2).selling_price * 40 - Math.round((P(2).selling_price * 40) / 2), status: "completed", note: `${P(2).name} dispatch`, date: D(8) },
   ];
   const DCH = (i) => dispatches[i];
 
   const salesData = [
-    { code: "SAL-0001", seller: pickUser(agents, 0), client: C(0), items: [{ p: P(0), qty: 10, price: 12000 }], cash: 60000, credit: 60000, transfer: 0, conf: "confirmed", tStatus: "none", date: D(12) },
-    { code: "SAL-0002", seller: pickUser(agents, 1), client: C(1), items: [{ p: P(1), qty: 8, price: 8000 }, { p: P(2), qty: 5, price: 5000 }], cash: 0, credit: 0, transfer: 89000, conf: "confirmed", tStatus: "confirmed", tProof: img.oil, date: D(10) },
-    { code: "SAL-0003", seller: pickUser(agents, 1), client: C(3), items: [{ p: P(2), qty: 20, price: 5000 }], cash: 50000, credit: 50000, transfer: 0, conf: "pending", tStatus: "none", date: D(7) },
-    { code: "SAL-0004", seller: pickUser(agents, 0), client: C(2), items: [{ p: P(3), qty: 4, price: 6000 }], cash: 0, credit: 24000, transfer: 0, conf: "confirmed", tStatus: "none", date: D(6) },
-    { code: "SAL-0005", seller: pickUser(agents, 2), client: C(4), items: [{ p: P(5), qty: 6, price: 9000 }], cash: 0, credit: 0, transfer: 54000, conf: "pending", tStatus: "pending", tProof: img.soap, date: D(2) },
-    { code: "SAL-0006", seller: pickUser(agents, 0), client: C(1), items: [{ p: P(0), qty: 12, price: 12000 }, { p: P(4), qty: 3, price: 15000 }], cash: 100000, credit: 51000, transfer: 0, conf: "confirmed", tStatus: "none", date: D(1) },
-    { code: "SAL-0007", seller: pickUser(agents, 1), client: C(0), items: [{ p: P(1), qty: 10, price: 8000 }], cash: 0, credit: 0, transfer: 80000, conf: "confirmed", tStatus: "confirmed", tProof: img.oil, date: D(0) },
-    { code: "SAL-0008", seller: pickUser(agents, 2), client: C(3), items: [{ p: P(3), qty: 8, price: 6000 }, { p: P(5), qty: 2, price: 9000 }], cash: 30000, credit: 36000, transfer: 0, conf: "pending", tStatus: "none", date: D(0) },
+    { code: "SAL-0001", seller: pickUser(agents, 0), client: C(0), items: [{ p: P(0), qty: 10, price: P(0).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "confirmed", tStatus: "none", date: D(12) },
+    { code: "SAL-0002", seller: pickUser(agents, 1), client: C(1), items: [{ p: P(1), qty: 8, price: P(1).selling_price }, { p: P(2), qty: 5, price: P(2).selling_price }], share: { transfer: 1 }, conf: "confirmed", tStatus: "confirmed", date: D(10) },
+    { code: "SAL-0003", seller: pickUser(agents, 1), client: C(3), items: [{ p: P(2), qty: 20, price: P(2).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "pending", tStatus: "none", date: D(7) },
+    { code: "SAL-0004", seller: pickUser(agents, 0), client: C(2), items: [{ p: P(3), qty: 4, price: P(3).selling_price }], share: { credit: 1 }, conf: "confirmed", tStatus: "none", date: D(6) },
+    { code: "SAL-0005", seller: pickUser(agents, 2), client: C(4), items: [{ p: P(5), qty: 6, price: P(5).selling_price }], share: { transfer: 1 }, conf: "pending", tStatus: "pending", date: D(2) },
+    { code: "SAL-0006", seller: pickUser(agents, 0), client: C(1), items: [{ p: P(0), qty: 12, price: P(0).selling_price }, { p: P(4), qty: 3, price: P(4).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "confirmed", tStatus: "none", date: D(1) },
+    { code: "SAL-0007", seller: pickUser(agents, 1), client: C(0), items: [{ p: P(1), qty: 10, price: P(1).selling_price }], share: { transfer: 1 }, conf: "confirmed", tStatus: "confirmed", date: D(0) },
+    { code: "SAL-0008", seller: pickUser(agents, 2), client: C(3), items: [{ p: P(3), qty: 8, price: P(3).selling_price }, { p: P(5), qty: 2, price: P(5).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "pending", tStatus: "none", date: D(0) },
   ];
 
   const sales = salesData.map((s, i) => {
     const total = s.items.reduce((a, it) => a + it.qty * it.price, 0);
     const summary = s.items.map((it) => `${it.p.name} x${it.qty}`).join(", ");
+    const cash = Math.round(total * (s.share.cash || 0));
+    const credit = Math.round(total * (s.share.credit || 0));
+    const transfer = total - cash - credit;
     return {
       id: `sale-${i + 1}`,
       code: s.code,
@@ -153,10 +187,10 @@ export function buildSeedData() {
       product_name: summary,
       quantity: s.items.reduce((a, it) => a + it.qty, 0),
       unit_price: s.items[0].price,
-      cash_amount: s.cash,
-      credit_amount: s.credit,
-      transfer_amount: s.transfer,
-      transfer_proof_url: s.tProof || "",
+      cash_amount: cash,
+      credit_amount: credit,
+      transfer_amount: transfer,
+      transfer_proof_url: transfer > 0 ? s.items[0].p.image_url : "",
       total_amount: total,
       confirmation_status: s.conf,
       transfer_status: s.tStatus,
@@ -186,33 +220,33 @@ export function buildSeedData() {
     Client: clients,
     IndividualDistributor: distributors,
     GoodsReceipt: [
-      { id: "gr-1", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(0).id, product_name: P(0).name, quantity: 200, unit_cost: 9000, cash_amount: 1200000, credit_amount: 600000, transfer_amount: 0, evidence_url: img.rice, date: D(20) },
-      { id: "gr-2", supplier_id: "sup-3", supplier_name: suppliers[2].name, product_id: P(1).id, product_name: P(1).name, quantity: 150, unit_cost: 6000, cash_amount: 0, credit_amount: 0, transfer_amount: 900000, transfer_reference: "TXN-GR-8821", evidence_url: img.oil, date: D(18) },
-      { id: "gr-3", supplier_id: "sup-2", supplier_name: suppliers[1].name, product_id: P(2).id, product_name: P(2).name, quantity: 300, unit_cost: 3500, cash_amount: 700000, credit_amount: 350000, transfer_amount: 0, evidence_url: img.sugar, date: D(15) },
-      { id: "gr-4", supplier_id: "sup-4", supplier_name: suppliers[3].name, product_id: P(4).id, product_name: P(4).name, quantity: 120, unit_cost: 10000, cash_amount: 0, credit_amount: 0, transfer_amount: 1200000, transfer_reference: "TXN-GR-9032", evidence_url: img.water, date: D(10) },
+      { id: "gr-1", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(0).id, product_name: P(0).name, quantity: 200, unit_cost: P(0).acquisition_cost, cash_amount: Math.round(P(0).acquisition_cost * 200 * (2 / 3)), credit_amount: P(0).acquisition_cost * 200 - Math.round(P(0).acquisition_cost * 200 * (2 / 3)), transfer_amount: 0, evidence_url: P(0).image_url, date: D(20) },
+      { id: "gr-2", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(1).id, product_name: P(1).name, quantity: 150, unit_cost: P(1).acquisition_cost, cash_amount: 0, credit_amount: 0, transfer_amount: P(1).acquisition_cost * 150, transfer_reference: "TXN-GR-8821", evidence_url: P(1).image_url, date: D(18) },
+      { id: "gr-3", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(2).id, product_name: P(2).name, quantity: 300, unit_cost: P(2).acquisition_cost, cash_amount: Math.round(P(2).acquisition_cost * 300 * (2 / 3)), credit_amount: P(2).acquisition_cost * 300 - Math.round(P(2).acquisition_cost * 300 * (2 / 3)), transfer_amount: 0, evidence_url: P(2).image_url, date: D(15) },
+      { id: "gr-4", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(4).id, product_name: P(4).name, quantity: 120, unit_cost: P(4).acquisition_cost, cash_amount: 0, credit_amount: 0, transfer_amount: P(4).acquisition_cost * 120, transfer_reference: "TXN-GR-9032", evidence_url: P(4).image_url, date: D(10) },
     ],
     SupplierPayment: [
       { id: "sp-1", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount: 400000, method: "cash", note: "Partial settlement", date: D(14) },
-      { id: "sp-2", supplier_id: "sup-3", supplier_name: suppliers[2].name, amount: 600000, method: "transfer", reference_number: "TXN-SP-4471", proof_url: img.oil, note: "Bank transfer", date: D(9) },
-      { id: "sp-3", supplier_id: "sup-2", supplier_name: suppliers[1].name, amount: 250000, method: "transfer", reference_number: "TXN-SP-4490", proof_url: img.sugar, date: D(5) },
+      { id: "sp-2", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount: 600000, method: "transfer", reference_number: "TXN-SP-4471", proof_url: P(1).image_url, note: "Bank transfer", date: D(9) },
+      { id: "sp-3", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount: 250000, method: "transfer", reference_number: "TXN-SP-4490", proof_url: P(2).image_url, date: D(5) },
     ],
     StockAdjustment: [
       { id: "sa-1", product_id: P(0).id, product_name: P(0).name, quantity_change: 200, reason: "restock", source: suppliers[0].name, reference: "GR-001", date: D(20), created_by_name: uname(pickUser(admins, 0)) },
       { id: "sa-2", product_id: P(0).id, product_name: P(0).name, quantity_change: -50, reason: "sale", source: "Sales", reference: "SAL-0001", date: D(12), created_by_name: uname(pickUser(agents, 0)) },
       { id: "sa-3", product_id: P(0).id, product_name: P(0).name, quantity_change: -8, reason: "damage", source: "Store", reference: "Damaged in transit", date: D(6), created_by_name: uname(pickUser(managers, 0)) },
-      { id: "sa-4", product_id: P(1).id, product_name: P(1).name, quantity_change: 150, reason: "restock", source: suppliers[2].name, reference: "GR-002", date: D(18), created_by_name: uname(pickUser(admins, 0)) },
-      { id: "sa-5", product_id: P(2).id, product_name: P(2).name, quantity_change: 300, reason: "restock", source: suppliers[1].name, reference: "GR-003", date: D(15), created_by_name: uname(pickUser(admins, 0)) },
+      { id: "sa-4", product_id: P(1).id, product_name: P(1).name, quantity_change: 150, reason: "restock", source: suppliers[0].name, reference: "GR-002", date: D(18), created_by_name: uname(pickUser(admins, 0)) },
+      { id: "sa-5", product_id: P(2).id, product_name: P(2).name, quantity_change: 300, reason: "restock", source: suppliers[0].name, reference: "GR-003", date: D(15), created_by_name: uname(pickUser(admins, 0)) },
       { id: "sa-6", product_id: P(3).id, product_name: P(3).name, quantity_change: 250, reason: "restock", source: suppliers[0].name, reference: "GR-004", date: D(11), created_by_name: uname(pickUser(admins, 0)) },
-      { id: "sa-7", product_id: P(4).id, product_name: P(4).name, quantity_change: 120, reason: "transfer_in", source: suppliers[3].name, reference: "GR-005", date: D(10), created_by_name: uname(pickUser(admins, 0)) },
-      { id: "sa-8", product_id: P(5).id, product_name: P(5).name, quantity_change: 200, reason: "restock", source: suppliers[1].name, reference: "GR-006", date: D(9), created_by_name: uname(pickUser(admins, 0)) },
+      { id: "sa-7", product_id: P(4).id, product_name: P(4).name, quantity_change: 120, reason: "transfer_in", source: suppliers[0].name, reference: "GR-005", date: D(10), created_by_name: uname(pickUser(admins, 0)) },
+      { id: "sa-8", product_id: P(5).id, product_name: P(5).name, quantity_change: 200, reason: "restock", source: suppliers[0].name, reference: "GR-006", date: D(9), created_by_name: uname(pickUser(admins, 0)) },
     ],
     Sale: sales,
     SaleItem: saleItems,
     StockTransfer: [
-      { id: "st-1", from_name: uname(pickUser(admins, 0)), from_type: "admin", to_name: uname(pickUser(managers, 0)), to_type: "sales_manager", product_id: P(0).id, product_name: P(0).name, quantity: 80, payment_method: "cash", cash_amount: 960000, credit_amount: 0, date: D(16) },
-      { id: "st-2", from_name: uname(pickUser(managers, 0)), from_type: "sales_manager", to_name: uname(pickUser(agents, 0)), to_type: "sales_agent", product_id: P(1).id, product_name: P(1).name, quantity: 40, payment_method: "credit", cash_amount: 0, credit_amount: 320000, date: D(8) },
-      { id: "st-3", from_name: uname(pickUser(admins, 0)), from_type: "admin", to_name: uname(pickUser(agents, 1)), to_type: "sales_agent", product_id: P(4).id, product_name: P(4).name, quantity: 30, payment_method: "transfer", cash_amount: 0, credit_amount: 0, transfer_reference: "TXN-ST-7781", proof_url: img.water, date: D(5) },
-      { id: "st-4", from_name: uname(pickUser(managers, 0)), from_type: "sales_manager", to_name: uname(pickUser(agents, 2)), to_type: "sales_agent", product_id: P(5).id, product_name: P(5).name, quantity: 25, payment_method: "split", cash_amount: 120000, credit_amount: 105000, date: D(3) },
+      { id: "st-1", from_name: uname(pickUser(admins, 0)), from_type: "admin", to_name: uname(pickUser(managers, 0)), to_type: "sales_manager", product_id: P(0).id, product_name: P(0).name, quantity: 80, payment_method: "cash", cash_amount: P(0).selling_price * 80, credit_amount: 0, date: D(16) },
+      { id: "st-2", from_name: uname(pickUser(managers, 0)), from_type: "sales_manager", to_name: uname(pickUser(agents, 0)), to_type: "sales_agent", product_id: P(1).id, product_name: P(1).name, quantity: 40, payment_method: "credit", cash_amount: 0, credit_amount: P(1).selling_price * 40, date: D(8) },
+      { id: "st-3", from_name: uname(pickUser(admins, 0)), from_type: "admin", to_name: uname(pickUser(agents, 1)), to_type: "sales_agent", product_id: P(4).id, product_name: P(4).name, quantity: 30, payment_method: "transfer", cash_amount: 0, credit_amount: 0, transfer_reference: "TXN-ST-7781", proof_url: P(4).image_url, date: D(5) },
+      { id: "st-4", from_name: uname(pickUser(managers, 0)), from_type: "sales_manager", to_name: uname(pickUser(agents, 2)), to_type: "sales_agent", product_id: P(5).id, product_name: P(5).name, quantity: 25, payment_method: "split", cash_amount: Math.round((P(5).selling_price * 25) / 2), credit_amount: P(5).selling_price * 25 - Math.round((P(5).selling_price * 25) / 2), date: D(3) },
     ],
     GroupTransfer: [
       { id: "gt-1", dispatch_id: DCH(2).id, manager_id: pickUser(admins, 0).id, manager_name: uname(pickUser(admins, 0)), product_id: P(4).id, product_name: P(4).name, quantity: 100, agent_ids: grpAgentIds, agent_names: grpAgentNames, note: "Group water campaign (from dispatch DCH-0003)", date: D(10) },
@@ -225,8 +259,8 @@ export function buildSeedData() {
     ],
     ClientPayment: [
       { id: "cp-1", client_id: C(0).id, client_name: C(0).name, amount: 100000, method: "cash", status: "confirmed", date: D(11) },
-      { id: "cp-2", client_id: C(1).id, client_name: C(1).name, amount: 200000, method: "transfer", proof_url: img.oil, status: "confirmed", date: D(6) },
-      { id: "cp-3", client_id: C(3).id, client_name: C(3).name, amount: 50000, method: "transfer", proof_url: img.sugar, status: "pending", date: D(1) },
+      { id: "cp-2", client_id: C(1).id, client_name: C(1).name, amount: 200000, method: "transfer", proof_url: P(1).image_url, status: "confirmed", date: D(6) },
+      { id: "cp-3", client_id: C(3).id, client_name: C(3).name, amount: 50000, method: "transfer", proof_url: P(2).image_url, status: "pending", date: D(1) },
       { id: "cp-4", client_id: C(2).id, client_name: C(2).name, amount: 20000, method: "cash", status: "confirmed", date: D(0) },
     ],
     Dispute: [
@@ -235,9 +269,9 @@ export function buildSeedData() {
       { id: "dsp-3", code: "DSP-0003", sale_id: sales[0].id, client_id: C(0).id, client_name: C(0).name, reason: "Pricing discrepancy on invoice", status: "resolved", resolution: "Corrected invoice and credited 5,000", date: D(8) },
     ],
     DailyReport: [
-      { id: "dr-1", agent_id: pickUser(agents, 0).id, agent_name: uname(pickUser(agents, 0)), report_date: D(1), summary: "Covered Kampala Mini Mart and Sarah's Supermarket. Rice and water moving fast.", sales_count: 2, total_cash: 100000, total_credit: 51000, status: "approved", manager_name: uname(pickUser(managers, 0)), approved_date: D(1) },
-      { id: "dr-2", agent_id: pickUser(agents, 1).id, agent_name: uname(pickUser(agents, 1)), report_date: D(0), summary: "Oil transfer sale confirmed; sugar sale pending confirmation.", sales_count: 2, total_cash: 0, total_credit: 0, status: "submitted" },
-      { id: "dr-3", agent_id: pickUser(agents, 2).id, agent_name: uname(pickUser(agents, 2)), report_date: D(0), summary: "Soap pack sale via transfer; flour combo pending.", sales_count: 2, total_cash: 30000, total_credit: 36000, status: "forwarded", manager_name: uname(pickUser(managers, 0)) },
+      { id: "dr-1", agent_id: pickUser(agents, 0).id, agent_name: uname(pickUser(agents, 0)), report_date: D(1), summary: `Covered Kampala Mini Mart and Sarah's Supermarket. ${P(0).name} and ${P(4).name} moving fast.`, sales_count: 2, total_cash: 94500, total_credit: 94500, status: "approved", manager_name: uname(pickUser(managers, 0)), approved_date: D(1) },
+      { id: "dr-2", agent_id: pickUser(agents, 1).id, agent_name: uname(pickUser(agents, 1)), report_date: D(0), summary: `${P(1).name} transfer sale confirmed; ${P(2).name} sale pending confirmation.`, sales_count: 2, total_cash: 0, total_credit: 0, status: "submitted" },
+      { id: "dr-3", agent_id: pickUser(agents, 2).id, agent_name: uname(pickUser(agents, 2)), report_date: D(0), summary: `${P(5).name} pack sale via transfer; ${P(3).name} combo pending.`, sales_count: 2, total_cash: Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), total_credit: (P(3).selling_price * 8 + P(5).selling_price * 2) - Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), status: "forwarded", manager_name: uname(pickUser(managers, 0)) },
     ],
     Dispatch: dispatches,
   };
