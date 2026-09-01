@@ -27,7 +27,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export default function GroupTransfers() {
   const { user } = useAuth();
-  const me = user?.full_name || user?.email;
+  const me = user?.full_name || user?.phone;
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [products, setProducts] = useState([]);
@@ -83,7 +83,7 @@ export default function GroupTransfers() {
       const qty = Number(form.quantity);
       const names = form.selected
         .map((id) => agents.find((a) => a.id === id))
-        .map((a) => a?.full_name || a?.email)
+        .map((a) => a?.full_name || a?.phone)
         .filter(Boolean);
       await base44.entities.GroupTransfer.create({
         manager_id: user?.id || "",
@@ -231,7 +231,7 @@ export default function GroupTransfers() {
                         checked={form.selected.includes(a.id)}
                         onChange={() => toggleAgent(a.id)}
                       />
-                      {a.full_name || a.email}
+                      {a.full_name || a.phone}
                     </label>
                   ))
                 )}

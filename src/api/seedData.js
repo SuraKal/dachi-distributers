@@ -4,50 +4,56 @@
 export const SEED_USERS = [
   {
     id: "u-admin-1",
-    email: "admin@distributor.app",
+    phone: "+256700000001",
     full_name: "Amina Admin",
     role: "admin",
+    email: "admin@distributor.app",
   },
   {
     id: "u-owner-1",
-    email: "owner@distributor.app",
+    phone: "+256700000002",
     full_name: "Omar Owner",
     role: "owner",
+    email: "owner@distributor.app",
   },
   {
     id: "u-mgr-1",
-    email: "manager@distributor.app",
+    phone: "+256700000003",
     full_name: "Maria Manager",
     role: "sales_manager",
+    email: "manager@distributor.app",
   },
   {
     id: "u-agent-1",
-    email: "agent1@distributor.app",
+    phone: "+256700000004",
     full_name: "Alice Agent",
     role: "sales_agent",
+    email: "agent1@distributor.app",
   },
   {
     id: "u-agent-2",
-    email: "agent2@distributor.app",
+    phone: "+256700000005",
     full_name: "Bob Agent",
     role: "sales_agent",
+    email: "agent2@distributor.app",
   },
   {
     id: "u-agent-3",
-    email: "agent3@distributor.app",
+    phone: "+256700000006",
     full_name: "Carol Agent",
     role: "sales_agent",
+    email: "agent3@distributor.app",
   },
 ];
 
-// Demo login passwords (local-only mock).
+// Demo login passwords (local-only mock), keyed by phone number.
 export const SEED_CREDENTIALS = {
-  "admin@distributor.app": "password123",
-  "owner@distributor.app": "password123",
-  "manager@distributor.app": "password123",
-  "agent1@distributor.app": "password123",
-  "agent2@distributor.app": "password123",
-  "agent3@distributor.app": "password123",
+  "+256700000001": "password123",
+  "+256700000002": "password123",
+  "+256700000003": "password123",
+  "+256700000004": "password123",
+  "+256700000005": "password123",
+  "+256700000006": "password123",
 };
 
 const D = (offset) => {
@@ -63,7 +69,7 @@ export function buildSeedData() {
   const managers = byRole("sales_manager");
   const agents = byRole("sales_agent");
   const pickUser = (arr, i) => arr[i % Math.max(1, arr.length)] || null;
-  const uname = (u) => (u && (u.full_name || u.email)) || "—";
+  const uname = (u) => (u && (u.full_name || u.phone)) || "—";
 
   const suppliers = [
     { name: "Fresh Farms Co.", phone: "+256700111222", premium: true, payable_balance: 120000 },

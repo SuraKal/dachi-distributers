@@ -36,7 +36,7 @@ const genCode = (p) =>
 export default function Sales() {
   const { user } = useAuth();
   const role = user?.role || "admin";
-  const myName = user?.full_name || user?.email;
+  const myName = user?.full_name || user?.phone;
   const isAgent = role === "sales_agent";
   const { toast } = useToast();
   const [rows, setRows] = useState([]);

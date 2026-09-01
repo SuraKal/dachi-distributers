@@ -144,7 +144,7 @@ export default function Layout() {
         </div>
         <div className="border-t p-4">
           <div className="mb-2 truncate text-xs text-muted-foreground">
-            {user?.email || "—"}
+            {user?.phone || user?.email || "—"}
           </div>
           <button
             onClick={handleLogout}

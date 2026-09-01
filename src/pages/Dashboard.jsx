@@ -77,7 +77,7 @@ export default function Dashboard() {
         const mySales =
           role === "sales_agent"
             ? sales.filter(
-                (s) => s.seller_name === (user?.full_name || user?.email),
+                (s) => s.seller_name === (user?.full_name || user?.phone),
               )
             : sales;
 

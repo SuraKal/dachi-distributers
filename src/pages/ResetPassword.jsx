@@ -51,7 +51,7 @@ export default function ResetPassword() {
       >
         <p className="text-sm text-foreground text-center">
           The link you used appears to be incomplete. Please request a new
-          password reset email.
+          password reset code.
         </p>
       </AuthLayout>
     );

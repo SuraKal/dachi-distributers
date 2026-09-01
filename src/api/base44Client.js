@@ -15,20 +15,32 @@ function isNode() {
 const sessionStorage = () =>
   isNode() ? { getItem: () => null, setItem: () => {}, removeItem: () => {} } : window.localStorage;
 
-function getUserByEmail(email) {
+function normalizePhone(phone) {
+  return String(phone || "")
+    .trim()
+    .replace(/[^\d+]/g, "")
+    .replace(/^\+/, "");
+}
+
+function getUserByPhone(phone) {
   return (
     localStore
       .list("User")
-      .find((u) => String(u.email || "").toLowerCase() === String(email || "").toLowerCase()) || null
+      .find((u) => normalizePhone(u.phone) === normalizePhone(phone)) || null
   );
 }
 
-function getUserByEmailIncludeInvited(email) {
-  const found = getUserByEmail(email);
+function getUserByPhoneIncludeInvited(phone) {
+  const found = getUserByPhone(phone);
   if (found) return found;
-  return localStore
-    .list("User")
-    .find((u) => u.invited_email === String(email || "").toLowerCase()) || null;
+  // Invited users are pending; if their phone matches an invited record,
+  // treat it as a match so they can complete registration/login.
+  return (
+    localStore
+      .list("User")
+      .find((u) => u.invited && normalizePhone(u.phone) === normalizePhone(phone)) ||
+    null
+  );
 }
 
 function persistSession(user) {
@@ -61,19 +73,16 @@ const currentUser = () => {
   const session = readSession();
   if (!session || !session.user) return null;
   // Re-resolve from the User entity so role edits (Users page) are reflected.
-  const fresh = getEmailRecord(session.user);
+  const fresh = getPhoneRecord(session.user);
   if (fresh) return fresh;
   return session.user;
 };
 
-function getEmailRecord(user) {
-  if (!user || !user.email) return user;
-  const byEmail = getUserByEmail(user.email);
-  if (byEmail) return byEmail;
-  const invited = localStore
-    .list("User")
-    .find((u) => u.invited_email === String(user.email).toLowerCase());
-  return invited || user;
+function getPhoneRecord(user) {
+  if (!user) return user;
+  const byPhone = getUserByPhone(user.phone);
+  if (byPhone) return byPhone;
+  return user;
 }
 
 const throwError = (message, status = 400) => {
@@ -90,19 +99,19 @@ const auth = {
     if (!session || !session.user) {
       return throwError("Authentication required", 401);
     }
-    return getEmailRecord(session.user);
+    return getPhoneRecord(session.user);
   },
 
-  loginViaEmailPassword: async (email, password) => {
-    const user = getUserByEmailIncludeInvited(email);
-    if (!user) throwError("Invalid email or password", 401);
+  loginViaPhonePassword: async (phone, password) => {
+    const user = getUserByPhoneIncludeInvited(phone);
+    if (!user) throwError("Invalid phone number or password", 401);
     const expected =
-      SEED_CREDENTIALS[String(user.email || "").toLowerCase()] || "password123";
+      SEED_CREDENTIALS[normalizePhone(user.phone)] || "password123";
     if (String(password) !== String(expected)) {
-      throwError("Invalid email or password", 401);
+      throwError("Invalid phone number or password", 401);
     }
     persistSession(user);
-    return getEmailRecord(user);
+    return getPhoneRecord(user);
   },
 
   loginWithProvider: async (provider, returnTo) => {
@@ -115,27 +124,31 @@ const auth = {
     return null;
   },
 
-  register: async ({ email, password }) => {
-    if (!email || !password) throwError("Email and password are required");
-    return { email, pending: true };
+  register: async ({ phone, email, password }) => {
+    if (!phone || !password) throwError("Phone number and password are required");
+    return { phone, email, pending: true };
   },
 
-  verifyOtp: async ({ email, otpCode }) => {
+  verifyOtp: async ({ phone, email, otpCode }) => {
     if (!otpCode || String(otpCode).length === 0) {
       throwError("Invalid verification code", 400);
     }
     // Accept any 6-digit code in the local mock.
-    const user = {
-      id: "new_" + Date.now().toString(36),
-      email,
-      full_name: email ? email.split("@")[0] : "User",
-      role: "sales_agent",
-    };
+    const existing = getUserByPhoneIncludeInvited(phone);
+    const user = existing
+      ? { ...existing, invited: false, email: email || existing.email }
+      : {
+          id: "new_" + Date.now().toString(36),
+          phone: normalizePhone(phone),
+          email: email || undefined,
+          full_name: "",
+          role: "sales_agent",
+        };
     persistSession(user);
     return { access_token: readSession().token };
   },
 
-  resendOtp: async (email) => ({}),
+  resendOtp: async (phone) => ({}),
 
   setToken: (token) => {
     const s = sessionStorage();
@@ -161,7 +174,7 @@ const auth = {
     }
   },
 
-  resetPasswordRequest: async (email) => ({ sent: true }),
+  resetPasswordRequest: async (phone) => ({ sent: true }),
 
   resetPassword: async ({ resetToken, newPassword }) => {
     if (!newPassword) throwError("New password is required");
@@ -171,17 +184,17 @@ const auth = {
 
 // ---------------- users ----------------
 const users = {
-  inviteUser: async (email, role) => {
-    const normalized = String(email || "").trim().toLowerCase();
-    if (!normalized) throwError("Email is required");
-    const existing = getUserByEmailIncludeInvited(email);
+  inviteUser: async (phone, role, email) => {
+    const normalizedPhone = normalizePhone(phone);
+    if (!normalizedPhone) throwError("Phone number is required");
+    const existing = getUserByPhoneIncludeInvited(normalizedPhone);
     if (existing) {
       throwError("User already exists");
     }
     localStore.create("User", {
-      invited_email: normalized,
-      email: normalized,
-      full_name: normalized.split("@")[0],
+      phone: normalizedPhone,
+      email: email || undefined,
+      full_name: "",
       role: role || "sales_agent",
       invited: true,
     });

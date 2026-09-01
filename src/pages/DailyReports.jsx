@@ -48,7 +48,7 @@ export default function DailyReports() {
       const all = await base44.entities.DailyReport.list("-report_date", 200);
       let visible = all;
       if (role === "sales_agent") {
-        const me = user?.full_name || user?.email;
+        const me = user?.full_name || user?.phone;
         visible = all.filter(
           (r) => r.agent_id === user?.id || r.agent_name === me,
         );
@@ -66,7 +66,7 @@ export default function DailyReports() {
   const submitReport = async () => {
     setSaving(true);
     try {
-      const agentName = user?.full_name || user?.email;
+      const agentName = user?.full_name || user?.phone;
       const sales = await base44.entities.Sale.filter(
         { seller_name: agentName },
         "-created_date",
@@ -106,7 +106,7 @@ export default function DailyReports() {
   const approve = async (r) => {
     await base44.entities.DailyReport.update(r.id, {
       status: "approved",
-      manager_name: user?.full_name || user?.email,
+      manager_name: user?.full_name || user?.phone,
       approved_date: today(),
     });
     toast({ title: "Report approved" });
@@ -119,7 +119,7 @@ export default function DailyReports() {
     await base44.entities.DailyReport.update(r.id, {
       status: "rejected",
       manager_notes: notes,
-      manager_name: user?.full_name || user?.email,
+      manager_name: user?.full_name || user?.phone,
     });
     load();
   };

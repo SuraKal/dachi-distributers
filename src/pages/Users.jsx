@@ -30,6 +30,7 @@ export default function Users() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [invitePhone, setInvitePhone] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("sales_agent");
   const [saving, setSaving] = useState(false);
@@ -63,9 +64,17 @@ export default function Users() {
   const sendInvite = async () => {
     setSaving(true);
     try {
-      await base44.users.inviteUser(inviteEmail.trim(), "user");
-      toast({ title: "Invite sent", description: inviteEmail });
+      await base44.users.inviteUser(
+        invitePhone.trim(),
+        inviteRole.trim(),
+        inviteEmail.trim() || undefined,
+      );
+      toast({
+        title: "Invite sent",
+        description: invitePhone,
+      });
       setInviteOpen(false);
+      setInvitePhone("");
       setInviteEmail("");
       setTimeout(load, 1500);
     } catch (e) {
@@ -95,7 +104,16 @@ export default function Users() {
             </DialogHeader>
             <div className="space-y-3">
               <div>
-                <Label>Email</Label>
+                <Label>Phone number</Label>
+                <input
+                  className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
+                  value={invitePhone}
+                  onChange={(e) => setInvitePhone(e.target.value)}
+                  placeholder="+256 700 000 000"
+                />
+              </div>
+              <div>
+                <Label>Email (optional)</Label>
                 <input
                   className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
                   value={inviteEmail}
@@ -121,7 +139,7 @@ export default function Users() {
             <DialogFooter>
               <Button
                 onClick={sendInvite}
-                disabled={saving || !inviteEmail.trim()}
+                disabled={saving || !invitePhone.trim()}
               >
                 {saving ? "Sending…" : "Send invite"}
               </Button>
@@ -135,7 +153,7 @@ export default function Users() {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
+              <TableHead>Phone</TableHead>
               <TableHead className="w-44">Role</TableHead>
             </TableRow>
           </TableHeader>
@@ -152,7 +170,10 @@ export default function Users() {
                     {u.full_name || "—"}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {u.email}
+                    {u.phone}
+                    {u.email ? (
+                      <span className="block text-xs">{u.email}</span>
+                    ) : null}
                   </TableCell>
                   <TableCell>
                     <select
@@ -176,7 +197,7 @@ export default function Users() {
 
       <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="h-4 w-4" /> Invited users appear here after they
-        accept the invite email and set a password — then assign their role.
+        accept the invite and set a password — then assign their role.
       </p>
     </div>
   );

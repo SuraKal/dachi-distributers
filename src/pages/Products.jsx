@@ -41,7 +41,7 @@ const unitTypes = [
 
 export default function Products() {
   const { user } = useAuth();
-  const me = user?.full_name || user?.email;
+  const me = user?.full_name || user?.phone;
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);

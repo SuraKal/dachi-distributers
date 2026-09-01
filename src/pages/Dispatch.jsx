@@ -39,7 +39,7 @@ const statusColor = {
 export default function Dispatch() {
   const { user } = useAuth();
   const role = user?.role || "admin";
-  const me = user?.full_name || user?.email;
+  const me = user?.full_name || user?.phone;
   const canCreate = ["admin", "sales_manager"].includes(role);
   const isAgent = role === "sales_agent";
   const { toast } = useToast();
@@ -149,7 +149,7 @@ export default function Dispatch() {
             .map((id) => users.find((u) => u.id === id))
             .filter(Boolean)
         : [];
-      const agentNames = chosenAgents.map((u) => u.full_name || u.email);
+      const agentNames = chosenAgents.map((u) => u.full_name || u.phone);
       const dispatch = await base44.entities.Dispatch.create({
         code: genCode("DCH"),
         from_user_id: user.id,
@@ -158,7 +158,7 @@ export default function Dispatch() {
         to_user_id: form.is_group ? "" : form.to_user_id,
         to_name: form.is_group
           ? "Group"
-          : toUser?.full_name || toUser?.email || "",
+          : toUser?.full_name || toUser?.phone || "",
         to_type: form.to_type,
         is_group: form.is_group,
         agent_ids: form.is_group ? form.selected.join(",") : "",
@@ -415,7 +415,7 @@ export default function Dispatch() {
                           checked={form.selected.includes(a.id)}
                           onChange={() => toggleAgent(a.id)}
                         />
-                        {a.full_name || a.email}
+                        {a.full_name || a.phone}
                       </label>
                     ))
                   )}
@@ -443,7 +443,7 @@ export default function Dispatch() {
                     <option value="">Select user</option>
                     {recipients.map((u) => (
                       <option key={u.id} value={u.id}>
-                        {u.full_name || u.email} ({u.role})
+                        {u.full_name || u.phone} ({u.role})
                       </option>
                     ))}
                   </select>

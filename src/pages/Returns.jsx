@@ -65,7 +65,7 @@ export default function Returns() {
 
   const userName = (id) => {
     const u = users.find((x) => x.id === id);
-    return u?.full_name || u?.email || "";
+    return u?.full_name || u?.phone || "";
   };
 
   const save = async () => {
@@ -210,7 +210,7 @@ export default function Returns() {
                   <option value="">Select user</option>
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>
-                      {u.full_name || u.email}
+                      {u.full_name || u.phone}
                     </option>
                   ))}
                 </select>
@@ -246,7 +246,7 @@ export default function Returns() {
                   <option value="">Select user</option>
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>
-                      {u.full_name || u.email}
+                      {u.full_name || u.phone}
                     </option>
                   ))}
                 </select>
