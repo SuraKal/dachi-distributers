@@ -118,6 +118,15 @@ function BottomNavigation({ user, location, onLogout }) {
     (item) => !PRIMARY_NAV_KEYS.includes(item.path),
   );
 
+  const activePrimaryIndex = primaryItems.findIndex(
+    (item) => location.pathname === item.path,
+  );
+  const anyMoreActive = moreItems.some(
+    (item) => location.pathname === item.path,
+  );
+  const indicatorIndex =
+    activePrimaryIndex >= 0 ? activePrimaryIndex : anyMoreActive ? 4 : -1;
+
   const handleNavClick = (path) => {
     if (moreOpen) setMoreOpen(false);
   };
@@ -126,12 +135,27 @@ function BottomNavigation({ user, location, onLogout }) {
     <>
       <nav
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-40",
-          "bg-card border-t border-border",
-          "lg:hidden",
+          "fixed bottom-3 left-3 right-3 z-40 lg:hidden",
+          "rounded-[1.9rem] border border-white/60 bg-card/70 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.35)] backdrop-blur-2xl",
+          "pb-[max(env(safe-area-inset-bottom),0px)]",
         )}
       >
-        <div className="grid grid-cols-5 gap-0">
+        <div className="relative grid grid-cols-5 py-1.5">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute top-[0.875rem] h-11 w-[20%]",
+              "transition-[left,opacity] duration-500",
+            )}
+            style={{
+              left: `${indicatorIndex >= 0 ? indicatorIndex * 20 : 0}%`,
+              opacity: indicatorIndex >= 0 ? 1 : 0,
+              transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          >
+            <span className="mx-auto block h-11 w-11 rounded-full bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/40" />
+          </span>
+
           {primaryItems.map((item) => {
             const active = location.pathname === item.path;
             const Icon = item.icon;
@@ -140,38 +164,58 @@ function BottomNavigation({ user, location, onLogout }) {
                 key={item.path}
                 to={item.path}
                 onClick={() => handleNavClick(item.path)}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-1 px-2 py-2.5",
-                  "text-xs font-medium transition-colors",
-                  active
-                    ? "text-primary"
-                    : "text-muted-foreground active:text-accent-foreground",
-                )}
+                className="relative z-10 flex flex-col items-center justify-center gap-0.5 px-1 py-2"
                 aria-current={active ? "page" : undefined}
               >
-                <Icon
+                <span className="flex h-11 w-11 items-center justify-center rounded-full">
+                  <Icon
+                    className={cn(
+                      "h-5 w-5 transition-all duration-300",
+                      active
+                        ? "text-primary-foreground"
+                        : "text-muted-foreground",
+                    )}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span
                   className={cn(
-                    "h-5 w-5",
-                    active && "text-primary",
+                    "text-[10px] font-semibold leading-none transition-colors duration-300",
+                    active ? "text-primary" : "text-muted-foreground",
                   )}
-                  aria-hidden="true"
-                />
-                <span>{item.label}</span>
+                >
+                  {item.label}
+                </span>
               </Link>
             );
           })}
           <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
             <SheetTrigger asChild>
               <button
-                className={cn(
-                  "flex flex-col items-center justify-center gap-1 px-2 py-2.5",
-                  "text-xs font-medium text-muted-foreground",
-                  "active:text-accent-foreground",
-                )}
+                className="relative z-10 flex flex-col items-center justify-center gap-0.5 px-1 py-2"
                 aria-label="More navigation options"
               >
-                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-                <span>More</span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full">
+                  <MoreHorizontal
+                    className={cn(
+                      "h-5 w-5 transition-all duration-300",
+                      moreOpen || anyMoreActive
+                        ? "text-primary-foreground"
+                        : "text-muted-foreground",
+                    )}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span
+                  className={cn(
+                    "text-[10px] font-semibold leading-none transition-colors duration-300",
+                    moreOpen || anyMoreActive
+                      ? "text-primary"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  More
+                </span>
               </button>
             </SheetTrigger>
             <SheetContent
@@ -220,7 +264,7 @@ function BottomNavigation({ user, location, onLogout }) {
         </div>
       </nav>
 
-      <div className="lg:hidden pb-20" />
+      <div className="lg:hidden pb-24" />
     </>
   );
 }
@@ -312,7 +356,10 @@ export default function Layout() {
         </header>
 
         <main className="flex-1 px-4 py-4 lg:px-8 lg:py-6">
-          <div className="mx-auto w-full max-w-7xl">
+          <div
+            key={location.pathname}
+            className="mx-auto w-full max-w-7xl animate-page-in"
+          >
             <Outlet />
           </div>
         </main>

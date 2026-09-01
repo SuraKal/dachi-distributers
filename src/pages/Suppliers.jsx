@@ -26,6 +26,16 @@ export default function Suppliers() {
         { key: "premium", label: "Premium Flag", type: "boolean" },
         { key: "payable_balance", label: "Payable Balance", type: "number" },
       ]}
+      filters={[
+        {
+          key: "premium",
+          label: "Premium",
+          options: [
+            { value: "true", label: "Yes" },
+            { value: "false", label: "No" },
+          ],
+        },
+      ]}
     />
   );
 }

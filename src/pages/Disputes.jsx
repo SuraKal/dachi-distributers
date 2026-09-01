@@ -19,8 +19,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import { Plus, CheckCheck } from "lucide-react";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
+import RowActions from "@/components/RowActions";
 
 export default function Disputes() {
   const [rows, setRows] = useState([]);
@@ -37,18 +43,16 @@ export default function Disputes() {
   const [resolving, setResolving] = useState(null);
   const [resolution, setResolution] = useState("");
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [dispatches, setDispatches] = useState([]);
   const filtered = useMemo(
     () =>
-      rows.filter(
-        (r) =>
-          !query ||
-          (r.code || "").toLowerCase().includes(query.toLowerCase()) ||
-          (r.client_name || r.distributor_name || "")
-            .toLowerCase()
-            .includes(query.toLowerCase()),
+      rows.filter((r) =>
+        matchesQuery(r, ["code", "client_name", "distributor_name"], query, {
+          status: statusFilter,
+        }),
       ),
-    [rows, query],
+    [rows, query, statusFilter],
   );
   const { pageItems, Pag } = usePagination(filtered);
   const genCode = (p) =>
@@ -114,21 +118,33 @@ export default function Disputes() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Disputes</h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">Disputes</h1>
+        </div>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Open Dispute
         </Button>
       </div>
-      <div className="mb-4">
-        <Input
-          placeholder="Filter by code or party…"
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="max-w-sm"
+          onChange={setQuery}
+          placeholder="Filter by code or party…"
+          noMargin
+        />
+        <FilterSelect
+          label="Status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "open", label: "Open" },
+            { value: "resolved", label: "Resolved" },
+          ]}
         />
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -161,6 +177,15 @@ export default function Disputes() {
                   No disputes.
                 </TableCell>
               </TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={8}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
+                </TableCell>
+              </TableRow>
             ) : (
               pageItems.map((r) => (
                   <TableRow key={r.id}>
@@ -188,12 +213,15 @@ export default function Disputes() {
                     </TableCell>
                     <TableCell className="text-right">
                       {r.status === "open" && (
-                        <button
-                          onClick={() => setResolving(r)}
-                          className="text-xs text-primary underline"
-                        >
-                          resolve
-                        </button>
+                        <RowActions
+                          items={[
+                            {
+                              label: "Resolve",
+                              icon: <CheckCheck className="h-4 w-4" />,
+                              onClick: () => setResolving(r),
+                            },
+                          ]}
+                        />
                       )}
                     </TableCell>
                   </TableRow>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +20,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus, Check } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
+import RowActions from "@/components/RowActions";
 import ProofInput from "@/components/ProofInput";
 
 export default function ClientPayments() {
@@ -36,7 +42,20 @@ export default function ClientPayments() {
     proof_url: "",
     date: new Date().toISOString().slice(0, 10),
   });
-  const { pageItems, Pag } = usePagination(rows);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [methodFilter, setMethodFilter] = useState("");
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) =>
+        matchesQuery(r, ["client_name", "method", "status", "date"], query, {
+          status: statusFilter,
+          method: methodFilter,
+        }),
+      ),
+    [rows, query, statusFilter, methodFilter],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
@@ -100,15 +119,45 @@ export default function ClientPayments() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Client Payments
-        </h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Client Payments
+          </h1>
+        </div>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Record Payment
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by client, method or status…"
+          noMargin
+        />
+        <FilterSelect
+          label="Status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "pending", label: "Pending" },
+            { value: "confirmed", label: "Confirmed" },
+          ]}
+        />
+        <FilterSelect
+          label="Method"
+          value={methodFilter}
+          onChange={setMethodFilter}
+          options={[
+            { value: "cash", label: "Cash" },
+            { value: "transfer", label: "Transfer" },
+          ]}
+        />
+      </div>
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -139,6 +188,15 @@ export default function ClientPayments() {
                   No payments recorded.
                 </TableCell>
               </TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
+                </TableCell>
+              </TableRow>
             ) : (
               pageItems.map((r) => (
                 <TableRow key={r.id}>
@@ -155,12 +213,15 @@ export default function ClientPayments() {
                   </TableCell>
                   <TableCell className="text-right">
                     {r.status === "pending" && (
-                      <button
-                        onClick={() => confirmPayment(r)}
-                        className="inline-flex items-center gap-1 text-xs text-primary underline"
-                      >
-                        <Check className="h-3 w-3" /> confirm proof
-                      </button>
+                      <RowActions
+                        items={[
+                          {
+                            label: "Confirm proof",
+                            icon: <Check className="h-4 w-4" />,
+                            onClick: () => confirmPayment(r),
+                          },
+                        ]}
+                      />
                     )}
                   </TableCell>
                 </TableRow>

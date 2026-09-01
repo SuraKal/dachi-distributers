@@ -5,43 +5,43 @@ import productsCatalog from "../../docs/products.json";
 export const SEED_USERS = [
   {
     id: "u-admin-1",
-    phone: "+256700000001",
-    full_name: "Amina Admin",
+    phone: "+251911000001",
+    full_name: "Selam Admin",
     role: "admin",
     email: "admin@distributor.app",
   },
   {
     id: "u-owner-1",
-    phone: "+256700000002",
-    full_name: "Omar Owner",
+    phone: "+251911000002",
+    full_name: "Yonas Owner",
     role: "owner",
     email: "owner@distributor.app",
   },
   {
     id: "u-mgr-1",
-    phone: "+256700000003",
-    full_name: "Maria Manager",
+    phone: "+251911000003",
+    full_name: "Hana Manager",
     role: "sales_manager",
     email: "manager@distributor.app",
   },
   {
     id: "u-agent-1",
-    phone: "+256700000004",
-    full_name: "Alice Agent",
+    phone: "+251911000004",
+    full_name: "Abebe Agent",
     role: "sales_agent",
     email: "agent1@distributor.app",
   },
   {
     id: "u-agent-2",
-    phone: "+256700000005",
-    full_name: "Bob Agent",
+    phone: "+251911000005",
+    full_name: "Kebede Agent",
     role: "sales_agent",
     email: "agent2@distributor.app",
   },
   {
     id: "u-agent-3",
-    phone: "+256700000006",
-    full_name: "Carol Agent",
+    phone: "+251911000006",
+    full_name: "Meseret Agent",
     role: "sales_agent",
     email: "agent3@distributor.app",
   },
@@ -49,12 +49,12 @@ export const SEED_USERS = [
 
 // Demo login passwords (local-only mock), keyed by phone number.
 export const SEED_CREDENTIALS = {
-  "+256700000001": "password123",
-  "+256700000002": "password123",
-  "+256700000003": "password123",
-  "+256700000004": "password123",
-  "+256700000005": "password123",
-  "+256700000006": "password123",
+  "+251911000001": "password123",
+  "+251911000002": "password123",
+  "+251911000003": "password123",
+  "+251911000004": "password123",
+  "+251911000005": "password123",
+  "+251911000006": "password123",
 };
 
 const D = (offset) => {
@@ -129,18 +129,18 @@ export function buildSeedData() {
   const P = (i) => products[i];
 
   const clients = [
-    { id: "c-1", name: "Kampala Mini Mart", phone: "+256772100001", type: "shop", credit_limit: 500000, balance: 180000, registered_by_id: pickUser(agents, 0).id },
-    { id: "c-2", name: "Sarah's Supermarket", phone: "+256772100002", type: "supermarket", credit_limit: 1000000, balance: 420000, registered_by_id: pickUser(agents, 0).id },
-    { id: "c-3", name: "John Mukasa", phone: "+256772100003", type: "individual", credit_limit: 100000, balance: 35000, registered_by_id: pickUser(agents, 1).id },
-    { id: "c-4", name: "Nakawa Trading Store", phone: "+256772100004", type: "shop", credit_limit: 300000, balance: 95000, registered_by_id: pickUser(agents, 1).id },
-    { id: "c-5", name: "Grace Atim", phone: "+256772100005", type: "individual", credit_limit: 80000, balance: 12000, registered_by_id: pickUser(agents, 2).id },
+    { id: "c-1", name: "Addis Mini Mart", phone: "+251772100001", type: "shop", credit_limit: 500000, balance: 180000, registered_by_id: pickUser(agents, 0).id },
+    { id: "c-2", name: "Merkato Supermarket", phone: "+251772100002", type: "supermarket", credit_limit: 1000000, balance: 420000, registered_by_id: pickUser(agents, 0).id },
+    { id: "c-3", name: "Dawit Tadesse", phone: "+251772100003", type: "individual", credit_limit: 100000, balance: 35000, registered_by_id: pickUser(agents, 1).id },
+    { id: "c-4", name: "Bole Trading Store", phone: "+251772100004", type: "shop", credit_limit: 300000, balance: 95000, registered_by_id: pickUser(agents, 1).id },
+    { id: "c-5", name: "Liya Alemayehu", phone: "+251772100005", type: "individual", credit_limit: 80000, balance: 12000, registered_by_id: pickUser(agents, 2).id },
   ];
   const C = (i) => clients[i];
 
   const distributors = [
-    { id: "d-1", name: "Peter Okello", phone: "+256772200001", address: "Gulu Town", credit_limit: 200000, balance: 60000 },
-    { id: "d-2", name: "Mary Akot", phone: "+256772200002", address: "Lira City", credit_limit: 150000, balance: 25000 },
-    { id: "d-3", name: "David Opio", phone: "+256772200003", address: "Gulu Market", credit_limit: 180000, balance: 40000 },
+    { id: "d-1", name: "Alem Bekele", phone: "+251772200001", address: "Addis Ababa", credit_limit: 200000, balance: 60000 },
+    { id: "d-2", name: "Mekdes Hailu", phone: "+251772200002", address: "Bahir Dar", credit_limit: 150000, balance: 25000 },
+    { id: "d-3", name: "Tewodros Girmay", phone: "+251772200003", address: "Hawassa", credit_limit: 180000, balance: 40000 },
   ];
 
   const unitOf = (p) =>
@@ -269,7 +269,7 @@ export function buildSeedData() {
       { id: "dsp-3", code: "DSP-0003", sale_id: sales[0].id, client_id: C(0).id, client_name: C(0).name, reason: "Pricing discrepancy on invoice", status: "resolved", resolution: "Corrected invoice and credited 5,000", date: D(8) },
     ],
     DailyReport: [
-      { id: "dr-1", agent_id: pickUser(agents, 0).id, agent_name: uname(pickUser(agents, 0)), report_date: D(1), summary: `Covered Kampala Mini Mart and Sarah's Supermarket. ${P(0).name} and ${P(4).name} moving fast.`, sales_count: 2, total_cash: 94500, total_credit: 94500, status: "approved", manager_name: uname(pickUser(managers, 0)), approved_date: D(1) },
+      { id: "dr-1", agent_id: pickUser(agents, 0).id, agent_name: uname(pickUser(agents, 0)), report_date: D(1), summary: `Covered Addis Mini Mart and Merkato Supermarket. ${P(0).name} and ${P(4).name} moving fast.`, sales_count: 2, total_cash: 94500, total_credit: 94500, status: "approved", manager_name: uname(pickUser(managers, 0)), approved_date: D(1) },
       { id: "dr-2", agent_id: pickUser(agents, 1).id, agent_name: uname(pickUser(agents, 1)), report_date: D(0), summary: `${P(1).name} transfer sale confirmed; ${P(2).name} sale pending confirmation.`, sales_count: 2, total_cash: 0, total_credit: 0, status: "submitted" },
       { id: "dr-3", agent_id: pickUser(agents, 2).id, agent_name: uname(pickUser(agents, 2)), report_date: D(0), summary: `${P(5).name} pack sale via transfer; ${P(3).name} combo pending.`, sales_count: 2, total_cash: Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), total_credit: (P(3).selling_price * 8 + P(5).selling_price * 2) - Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), status: "forwarded", manager_name: uname(pickUser(managers, 0)) },
     ],

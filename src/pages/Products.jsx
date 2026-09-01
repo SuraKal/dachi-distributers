@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,12 @@ import {
 import FileInput from "@/components/FileInput";
 import { Image } from "@/components/ui/image";
 import { Plus, Pencil, Boxes, History, Package } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const unitTypes = [
@@ -74,7 +79,18 @@ export default function Products() {
   const [histOpen, setHistOpen] = useState(false);
   const [histProduct, setHistProduct] = useState(null);
   const [hist, setHist] = useState([]);
-  const { pageItems, Pag } = usePagination(rows, 8);
+  const [query, setQuery] = useState("");
+  const [unitFilter, setUnitFilter] = useState("");
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) =>
+        matchesQuery(r, ["name", "sku", "unit_type"], query, {
+          unit_type: unitFilter,
+        }),
+      ),
+    [rows, query, unitFilter],
+  );
+  const { pageItems, Pag } = usePagination(filtered, 8);
 
   const load = async () => {
     setLoading(true);
@@ -189,10 +205,39 @@ export default function Products() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
+        </div>
         <Button onClick={openAdd} className="gap-2">
           <Plus className="h-4 w-4" /> Add Product
         </Button>
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by name or SKU…"
+          noMargin
+        />
+        <FilterSelect
+          label="Unit"
+          value={unitFilter}
+          onChange={setUnitFilter}
+          options={[
+            { value: "piece", label: "Piece" },
+            { value: "kilo", label: "Kilo" },
+            { value: "gram", label: "Gram" },
+            { value: "liter", label: "Liter" },
+            { value: "ml", label: "ML" },
+            { value: "box", label: "Box" },
+            { value: "pack", label: "Pack" },
+            { value: "carton", label: "Carton" },
+            { value: "dozen", label: "Dozen" },
+            { value: "other", label: "Other" },
+          ]}
+        />
       </div>
 
       {loading ? (
@@ -202,6 +247,10 @@ export default function Products() {
       ) : rows.length === 0 ? (
         <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">
           No products yet.
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">
+          No results for "{query}".
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

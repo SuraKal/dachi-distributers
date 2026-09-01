@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,8 +21,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
-import { Plus, Paperclip } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import { Plus, ExternalLink } from "lucide-react";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -46,7 +51,22 @@ export default function GoodsReceipts() {
     evidence_url: "",
     date: today(),
   });
-  const { pageItems, Pag } = usePagination(rows);
+  const [query, setQuery] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState("");
+  const filtered = useMemo(() => {
+    let list = rows.filter((r) =>
+      matchesQuery(
+        r,
+        ["supplier_name", "product_name", "transfer_reference", "date"],
+        query,
+      ),
+    );
+    if (paymentFilter) {
+      list = list.filter((r) => (r[`${paymentFilter}_amount`] || 0) > 0);
+    }
+    return list;
+  }, [rows, query, paymentFilter]);
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
@@ -126,15 +146,37 @@ export default function GoodsReceipts() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Goods Receipts
-        </h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Goods Receipts
+          </h1>
+        </div>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Record Receipt
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by supplier, product, reference…"
+          noMargin
+        />
+        <FilterSelect
+          label="Payment"
+          value={paymentFilter}
+          onChange={setPaymentFilter}
+          options={[
+            { value: "cash", label: "Cash" },
+            { value: "credit", label: "Credit" },
+            { value: "transfer", label: "Transfer" },
+          ]}
+        />
+      </div>
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -169,6 +211,15 @@ export default function GoodsReceipts() {
                   No receipts recorded.
                 </TableCell>
               </TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={10}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
+                </TableCell>
+              </TableRow>
             ) : (
               pageItems.map((r) => (
                 <TableRow key={r.id}>
@@ -187,15 +238,21 @@ export default function GoodsReceipts() {
                   <TableCell>{r.transfer_reference || "—"}</TableCell>
                   <TableCell>
                     {r.evidence_url ? (
-                      <a
-                        href={r.evidence_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-primary underline"
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        asChild
                       >
-                        <Paperclip className="h-3 w-3" />
-                        view
-                      </a>
+                        <a
+                          href={r.evidence_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="View evidence"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </a>
+                      </Button>
                     ) : (
                       "—"
                     )}

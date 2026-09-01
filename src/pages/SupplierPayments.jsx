@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,8 +21,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
-import { Plus } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import { Plus, ExternalLink } from "lucide-react";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -42,7 +47,21 @@ export default function SupplierPayments() {
     note: "",
     date: today(),
   });
-  const { pageItems, Pag } = usePagination(rows);
+  const [query, setQuery] = useState("");
+  const [methodFilter, setMethodFilter] = useState("");
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) =>
+        matchesQuery(
+          r,
+          ["supplier_name", "method", "reference_number", "note", "date"],
+          query,
+          { method: methodFilter },
+        ),
+      ),
+    [rows, query, methodFilter],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
@@ -114,15 +133,36 @@ export default function SupplierPayments() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Supplier Payments
-        </h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Supplier Payments
+          </h1>
+        </div>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Record Payment
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by supplier, reference, method…"
+          noMargin
+        />
+        <FilterSelect
+          label="Method"
+          value={methodFilter}
+          onChange={setMethodFilter}
+          options={[
+            { value: "cash", label: "Cash" },
+            { value: "transfer", label: "Transfer" },
+          ]}
+        />
+      </div>
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -154,6 +194,15 @@ export default function SupplierPayments() {
                   No payments recorded.
                 </TableCell>
               </TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
+                </TableCell>
+              </TableRow>
             ) : (
               pageItems.map((r) => (
                 <TableRow key={r.id}>
@@ -167,14 +216,21 @@ export default function SupplierPayments() {
                   <TableCell className="max-w-xs">{r.note || "—"}</TableCell>
                   <TableCell>
                     {r.proof_url ? (
-                      <a
-                        href={r.proof_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs text-primary underline"
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        asChild
                       >
-                        view
-                      </a>
+                        <a
+                          href={r.proof_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="View proof"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </a>
+                      </Button>
                     ) : (
                       "—"
                     )}

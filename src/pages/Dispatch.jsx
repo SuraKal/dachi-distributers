@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,8 +23,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
-import { Plus, Eye } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import { Plus, Eye, Check, X, CheckCircle2 } from "lucide-react";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
+import RowActions from "@/components/RowActions";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const genCode = (p) =>
@@ -65,7 +71,37 @@ export default function Dispatch() {
     date: today(),
     selected: [],
   });
-  const { pageItems, Pag } = usePagination(rows);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [methodFilter, setMethodFilter] = useState("");
+  const navigate = useNavigate();
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) =>
+        matchesQuery(
+          r,
+          [
+            "code",
+            "from_name",
+            "to_name",
+            "agent_names",
+            "product_name",
+            "payment_method",
+            "status",
+            "note",
+          ],
+          query,
+          {
+            status: statusFilter,
+            is_group: typeFilter,
+            payment_method: methodFilter,
+          },
+        ),
+      ),
+    [rows, query, statusFilter, typeFilter, methodFilter],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
@@ -261,14 +297,17 @@ export default function Dispatch() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Dispatch Management
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Distribute stock to sales managers and agents; track sales, returns
-            and disputes per dispatch.
-          </p>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Dispatch Management
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Distribute stock to sales managers and agents; track sales,
+              returns and disputes per dispatch.
+            </p>
+          </div>
         </div>
         {canCreate && (
           <Button onClick={() => setOpen(true)} className="gap-2">
@@ -277,7 +316,47 @@ export default function Dispatch() {
         )}
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by code, party, product, status…"
+          noMargin
+        />
+        <FilterSelect
+          label="Status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "pending", label: "Pending" },
+            { value: "accepted", label: "Accepted" },
+            { value: "rejected", label: "Rejected" },
+            { value: "completed", label: "Completed" },
+          ]}
+        />
+        <FilterSelect
+          label="Type"
+          value={typeFilter}
+          onChange={setTypeFilter}
+          options={[
+            { value: "true", label: "Group" },
+            { value: "false", label: "Individual" },
+          ]}
+        />
+        <FilterSelect
+          label="Method"
+          value={methodFilter}
+          onChange={setMethodFilter}
+          options={[
+            { value: "cash", label: "Cash" },
+            { value: "credit", label: "Credit" },
+            { value: "split", label: "Split" },
+            { value: "transfer", label: "Transfer" },
+          ]}
+        />
+      </div>
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -311,6 +390,15 @@ export default function Dispatch() {
                   No dispatches yet.
                 </TableCell>
               </TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={9}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
+                </TableCell>
+              </TableRow>
             ) : (
               pageItems.map((r) => (
                 <TableRow key={r.id}>
@@ -341,38 +429,41 @@ export default function Dispatch() {
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      {canAccept(r) && (
-                        <>
-                          <button
-                            onClick={() => setStatus(r, "accepted")}
-                            className="text-xs text-emerald-700 underline"
-                          >
-                            accept
-                          </button>
-                          <button
-                            onClick={() => setStatus(r, "rejected")}
-                            className="text-xs text-red-700 underline"
-                          >
-                            reject
-                          </button>
-                        </>
-                      )}
-                      {canComplete(r) && (
-                        <button
-                          onClick={() => setStatus(r, "completed")}
-                          className="text-xs text-primary underline"
-                        >
-                          complete
-                        </button>
-                      )}
-                      <Link
-                        to={`/dispatch/${r.id}`}
-                        className="rounded p-1.5 hover:bg-accent"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Link>
-                    </div>
+                    <RowActions
+                      items={[
+                        {
+                          label: "View",
+                          icon: <Eye className="h-4 w-4" />,
+                          onClick: () => navigate(`/dispatch/${r.id}`),
+                        },
+                        ...(canAccept(r)
+                          ? [
+                              { divider: true },
+                              {
+                                label: "Accept",
+                                icon: <Check className="h-4 w-4" />,
+                                onClick: () => setStatus(r, "accepted"),
+                              },
+                              {
+                                label: "Reject",
+                                icon: <X className="h-4 w-4" />,
+                                destructive: true,
+                                onClick: () => setStatus(r, "rejected"),
+                              },
+                            ]
+                          : []),
+                        ...(canComplete(r)
+                          ? [
+                              { divider: true },
+                              {
+                                label: "Mark Completed",
+                                icon: <CheckCircle2 className="h-4 w-4" />,
+                                onClick: () => setStatus(r, "completed"),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))

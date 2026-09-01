@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -23,7 +23,13 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { ClipboardList, Check, X, Forward } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
+import RowActions from "@/components/RowActions";
 
 const statusVariant = {
   submitted: "secondary",
@@ -43,7 +49,21 @@ export default function DailyReports() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ report_date: today(), summary: "" });
   const [saving, setSaving] = useState(false);
-  const { pageItems, Pag } = usePagination(reports);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const filtered = useMemo(
+    () =>
+      reports.filter((r) =>
+        matchesQuery(
+          r,
+          ["agent_name", "report_date", "status", "summary", "manager_name"],
+          query,
+          { status: statusFilter },
+        ),
+      ),
+    [reports, query, statusFilter],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     try {
@@ -146,7 +166,10 @@ export default function DailyReports() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Daily Reports</h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">Daily Reports</h1>
+        </div>
         <div className="flex gap-2">
           {isManager && (
             <Button variant="outline" onClick={forwardAll}>
@@ -207,7 +230,27 @@ export default function DailyReports() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by agent, date or status…"
+          noMargin
+        />
+        <FilterSelect
+          label="Status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "submitted", label: "Submitted" },
+            { value: "approved", label: "Approved" },
+            { value: "rejected", label: "Rejected" },
+            { value: "forwarded", label: "Forwarded" },
+          ]}
+        />
+      </div>
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -230,6 +273,16 @@ export default function DailyReports() {
               <TableRow>
                 <TableCell colSpan={7} className="text-muted-foreground">
                   No reports yet.
+                </TableCell>
+              </TableRow>
+            )}
+            {!loading && reports.length > 0 && filtered.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
                 </TableCell>
               </TableRow>
             )}
@@ -259,24 +312,21 @@ export default function DailyReports() {
                 {isManager && (
                   <TableCell>
                     {r.status === "submitted" && (
-                      <div className="flex gap-1">
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          onClick={() => approve(r)}
-                          title="Approve"
-                        >
-                          <Check className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          onClick={() => reject(r)}
-                          title="Reject"
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
+                      <RowActions
+                        items={[
+                          {
+                            label: "Approve",
+                            icon: <Check className="h-4 w-4" />,
+                            onClick: () => approve(r),
+                          },
+                          {
+                            label: "Reject",
+                            icon: <X className="h-4 w-4" />,
+                            destructive: true,
+                            onClick: () => reject(r),
+                          },
+                        ]}
+                      />
                     )}
                     {r.status === "approved" && (
                       <span className="text-xs text-muted-foreground">

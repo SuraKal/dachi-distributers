@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -21,7 +21,12 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { ShieldCheck, UserCog } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
 
 const roles = ["admin", "owner", "sales_manager", "sales_agent"];
 
@@ -35,7 +40,18 @@ export default function Users() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("sales_agent");
   const [saving, setSaving] = useState(false);
-  const { pageItems, Pag } = usePagination(users);
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const filtered = useMemo(
+    () =>
+      users.filter((r) =>
+        matchesQuery(r, ["full_name", "phone", "email", "role"], query, {
+          role: roleFilter,
+        }),
+      ),
+    [users, query, roleFilter],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     try {
@@ -93,7 +109,10 @@ export default function Users() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Users & Roles</h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">Users & Roles</h1>
+        </div>
         <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -150,7 +169,27 @@ export default function Users() {
         </Dialog>
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by name, phone, email or role…"
+          noMargin
+        />
+        <FilterSelect
+          label="Role"
+          value={roleFilter}
+          onChange={setRoleFilter}
+          options={[
+            { value: "admin", label: "Admin" },
+            { value: "owner", label: "Owner" },
+            { value: "sales_manager", label: "Sales Manager" },
+            { value: "sales_agent", label: "Sales Agent" },
+          ]}
+        />
+      </div>
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -165,8 +204,19 @@ export default function Users() {
                 <TableCell colSpan={3}>Loading…</TableCell>
               </TableRow>
             )}
-            {!loading &&
-              pageItems.map((u) => (
+            {!loading && filtered.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={3}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  {users.length === 0
+                    ? "No users yet."
+                    : `No results for "${query}".`}
+                </TableCell>
+              </TableRow>
+            )}
+            {!loading && pageItems.map((u) => (
                 <TableRow key={u.id}>
                   <TableCell className="font-medium">
                     {u.full_name || "—"}

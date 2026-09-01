@@ -37,6 +37,17 @@ export default function Clients() {
         { key: "credit_limit", label: "Credit Limit", type: "number" },
         { key: "balance", label: "Balance", type: "number" },
       ]}
+      filters={[
+        {
+          key: "type",
+          label: "Type",
+          options: [
+            { value: "individual", label: "Individual" },
+            { value: "shop", label: "Shop" },
+            { value: "supermarket", label: "Supermarket" },
+          ],
+        },
+      ]}
       rowLink={(r) => `/clients/${r.id}`}
     />
   );

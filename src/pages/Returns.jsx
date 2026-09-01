@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -45,7 +50,22 @@ export default function Returns() {
     dispatch_id: "",
     date: today(),
   });
-  const { pageItems, Pag } = usePagination(rows);
+  const [query, setQuery] = useState("");
+  const [fromTypeFilter, setFromTypeFilter] = useState("");
+  const [toTypeFilter, setToTypeFilter] = useState("");
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) =>
+        matchesQuery(
+          r,
+          ["from_name", "to_name", "product_name", "reason", "date"],
+          query,
+          { from_type: fromTypeFilter, to_type: toTypeFilter },
+        ),
+      ),
+    [rows, query, fromTypeFilter, toTypeFilter],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
@@ -128,13 +148,47 @@ export default function Returns() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Returns</h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">Returns</h1>
+        </div>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Record Return
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by from/to, product or reason…"
+          noMargin
+        />
+        <FilterSelect
+          label="From"
+          value={fromTypeFilter}
+          onChange={setFromTypeFilter}
+          options={[
+            { value: "admin", label: "Admin" },
+            { value: "sales_manager", label: "Sales Manager" },
+            { value: "sales_agent", label: "Sales Agent" },
+            { value: "individual_distributor", label: "Distributor" },
+          ]}
+        />
+        <FilterSelect
+          label="To"
+          value={toTypeFilter}
+          onChange={setToTypeFilter}
+          options={[
+            { value: "admin", label: "Admin" },
+            { value: "sales_manager", label: "Sales Manager" },
+            { value: "sales_agent", label: "Sales Agent" },
+            { value: "individual_distributor", label: "Distributor" },
+          ]}
+        />
+      </div>
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -164,6 +218,15 @@ export default function Returns() {
                   className="text-center text-muted-foreground py-8"
                 >
                   No returns recorded.
+                </TableCell>
+              </TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
                 </TableCell>
               </TableRow>
             ) : (

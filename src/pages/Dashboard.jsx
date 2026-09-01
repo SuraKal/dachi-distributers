@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
+import BackButton from "@/components/BackButton";
 import {
   Truck,
   Package,
@@ -15,7 +16,6 @@ import {
   Undo2,
   Scale,
 } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
 
 const roleLabels = {
   admin: "Admin",
@@ -46,7 +46,6 @@ export default function Dashboard() {
     transfers: 0,
     returns: 0,
   });
-  const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -74,7 +73,6 @@ export default function Dashboard() {
           base44.entities.Return.list("-created_date", 200),
         ]);
 
-        setProducts(productList);
         const mySales =
           role === "sales_agent"
             ? sales.filter(
@@ -212,16 +210,14 @@ export default function Dashboard() {
   ];
 
   const cards = allCards.filter((c) => c.roles.includes(role));
-  const canSeeProducts = ["admin", "owner", "sales_manager"].includes(role);
-  const {
-    pageItems: previewProducts,
-    Pag: ProductsPag,
-  } = usePagination(products);
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        </div>
         <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
           {roleLabels[role] || role}
         </span>
@@ -260,52 +256,6 @@ export default function Dashboard() {
           );
         })}
       </div>
-
-      {canSeeProducts && previewProducts.length > 0 && (
-        <div className="mt-8">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold">Products</h2>
-            <Link
-              to="/products"
-              className="text-sm text-primary hover:underline"
-            >
-              View all
-            </Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {previewProducts.map((p) => (
-              <Link
-                key={p.id}
-                to="/products"
-                className="overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
-              >
-                <div className="relative aspect-square w-full bg-muted">
-                  {p.image_url ? (
-                    <Image
-                      src={p.image_url}
-                      alt={p.name}
-                      fittingType="cover"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-muted">
-                      <Package className="h-10 w-10 text-muted-foreground" />
-                    </div>
-                  )}
-                </div>
-                <div className="p-3">
-                  <p className="truncate font-medium">{p.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {(p.selling_price || 0).toLocaleString()} · stock{" "}
-                    {p.stock_quantity || 0}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <ProductsPag />
-        </div>
-      )}
     </div>
   );
 }

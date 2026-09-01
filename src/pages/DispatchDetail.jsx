@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
+import BackButton from "@/components/BackButton";
 import {
   Table,
   TableBody,
@@ -12,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowLeft } from "lucide-react";
 import usePagination from "@/components/PaginationControls";
 
 const statusColor = {
@@ -88,13 +88,8 @@ export default function DispatchDetail() {
     );
 
   return (
-    <div>
-      <Link
-        to="/dispatch"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to dispatches
-      </Link>
+<div>
+      <BackButton label="Back" className="mb-4 -ml-1" />
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
@@ -191,7 +186,7 @@ export default function DispatchDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Linked Sales ({sales.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
+          <div className="rounded-xl border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -241,7 +236,7 @@ export default function DispatchDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Linked Returns ({returns.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
+          <div className="rounded-xl border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -287,7 +282,7 @@ export default function DispatchDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Linked Disputes ({disputes.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
+          <div className="rounded-xl border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>

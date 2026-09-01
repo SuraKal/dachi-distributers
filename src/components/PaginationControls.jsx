@@ -11,6 +11,37 @@ import {
 export const PAGE_SIZE = 5;
 
 /**
+ * Case-insensitive substring match for a row against a list of field names,
+ * plus optional equality filters. Used together with SearchInput and
+ * FilterSelect. An empty query and empty filters match everything.
+ *
+ * Example:
+ *   const filtered = useMemo(
+ *     () =>
+ *       rows.filter((r) =>
+ *         matchesQuery(r, ["name", "phone"], query, { status: statusFilter }),
+ *       ),
+ *     [rows, query, statusFilter],
+ *   );
+ */
+export function matchesQuery(row, fields, query, filters) {
+  const q = (query || "").trim().toLowerCase();
+  if (q) {
+    const matched = (fields || []).some((f) =>
+      String(row?.[f] ?? "").toLowerCase().includes(q),
+    );
+    if (!matched) return false;
+  }
+  if (filters) {
+    for (const [field, value] of Object.entries(filters)) {
+      if (value == null || String(value).trim() === "") continue;
+      if (String(row?.[field] ?? "") !== String(value)) return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Reusable client-side pagination. Given the full data array, returns the
  * slice for the current page plus <PaginationControls> to render below a table.
  *

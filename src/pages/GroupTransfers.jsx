@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import BackButton from "@/components/BackButton";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -43,7 +47,19 @@ export default function GroupTransfers() {
     note: "",
     date: today(),
   });
-  const { pageItems, Pag } = usePagination(rows);
+  const [query, setQuery] = useState("");
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) =>
+        matchesQuery(
+          r,
+          ["manager_name", "product_name", "agent_names", "note", "date"],
+          query,
+        ),
+      ),
+    [rows, query],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
@@ -123,9 +139,12 @@ export default function GroupTransfers() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Group Movements
-        </h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Group Movements
+          </h1>
+        </div>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> New Group Movement
         </Button>
@@ -135,7 +154,13 @@ export default function GroupTransfers() {
         together as a team.
       </p>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <SearchInput
+        value={query}
+        onChange={setQuery}
+        placeholder="Search by manager, agents, product…"
+      />
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -164,6 +189,15 @@ export default function GroupTransfers() {
                   className="text-center text-muted-foreground py-8"
                 >
                   No group movements yet.
+                </TableCell>
+              </TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
                 </TableCell>
               </TableRow>
             ) : (

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,12 @@ import {
 } from "@/components/ui/table";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
-import usePagination from "@/components/PaginationControls";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
 
 /**
  * @param {object} props
@@ -29,6 +34,7 @@ import usePagination from "@/components/PaginationControls";
  * @param {string} props.entityName
  * @param {Array<{ key: string; label: string; render?: (row: any) => any }>} props.columns
  * @param {Array<{ key: string; label: string; type?: string; options?: any[] }>} props.formFields
+ * @param {Array<{ key: string; label: string; options: Array<{ value: any; label: string }> }>} [props.filters]
  * @param {(payload: any) => any} [props.onBeforeSave]
  * @param {string} [props.emptyMessage]
  * @param {(row: any) => string} [props.rowLink]
@@ -38,6 +44,7 @@ export default function EntityManager({
   entityName,
   columns,
   formFields,
+  filters,
   onBeforeSave,
   emptyMessage,
   rowLink,
@@ -48,7 +55,16 @@ export default function EntityManager({
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
-  const { pageItems, Pag } = usePagination(rows);
+  const [query, setQuery] = useState("");
+  const [filterVals, setFilterVals] = useState({});
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) =>
+        matchesQuery(r, columns.map((c) => c.key), query, filterVals),
+      ),
+    [rows, query, columns, filterVals],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
@@ -115,13 +131,36 @@ export default function EntityManager({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        </div>
         <Button onClick={openAdd} className="gap-2">
           <Plus className="h-4 w-4" /> Add
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder={`Search ${title.toLowerCase()}…`}
+          noMargin
+        />
+        {(filters || []).map((f) => (
+          <FilterSelect
+            key={f.key}
+            label={f.label}
+            value={filterVals[f.key] || ""}
+            onChange={(v) =>
+              setFilterVals((prev) => ({ ...prev, [f.key]: v }))
+            }
+            options={f.options}
+          />
+        ))}
+      </div>
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -148,6 +187,15 @@ export default function EntityManager({
                   className="text-center text-muted-foreground py-8"
                 >
                   {emptyMessage || "No records yet."}
+                </TableCell>
+              </TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length + 1}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
                 </TableCell>
               </TableRow>
             ) : (

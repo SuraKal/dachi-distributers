@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import BackButton from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowLeft, Flag } from "lucide-react";
+import { Flag } from "lucide-react";
 import usePagination from "@/components/PaginationControls";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -117,12 +118,7 @@ export default function DistributorDetail() {
 
   return (
     <div>
-      <Link
-        to="/individual-distributors"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to distributors
-      </Link>
+      <BackButton label="Back" className="mb-4 -ml-1" />
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{dist.name}</h1>
@@ -218,7 +214,7 @@ export default function DistributorDetail() {
       <pReturns.Pag />
 
       <h2 className="text-lg font-semibold mb-2">Disputes</h2>
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>

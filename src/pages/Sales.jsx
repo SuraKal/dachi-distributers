@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,13 @@ import {
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
 import { Plus, Check, AlertTriangle, Trash2, Eye } from "lucide-react";
-import usePagination from "@/components/PaginationControls";
+import usePagination, {
+  matchesQuery,
+} from "@/components/PaginationControls";
+import SearchInput from "@/components/SearchInput";
+import FilterSelect from "@/components/FilterSelect";
+import BackButton from "@/components/BackButton";
+import RowActions from "@/components/RowActions";
 
 const statusColor = {
   pending: "bg-amber-100 text-amber-800",
@@ -62,7 +68,35 @@ export default function Sales() {
     transfer_proof_url: "",
     items: [],
   });
-  const { pageItems, Pag } = usePagination(rows);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [transferFilter, setTransferFilter] = useState("");
+  const [sellerFilter, setSellerFilter] = useState("");
+  const filtered = useMemo(
+    () =>
+      rows.filter((r) =>
+        matchesQuery(
+          r,
+          [
+            "code",
+            "client_name",
+            "product_name",
+            "confirmation_status",
+            "transfer_status",
+            "seller_name",
+            "date",
+          ],
+          query,
+          {
+            confirmation_status: statusFilter,
+            transfer_status: transferFilter,
+            seller_type: sellerFilter,
+          },
+        ),
+      ),
+    [rows, query, statusFilter, transferFilter, sellerFilter],
+  );
+  const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
@@ -235,13 +269,54 @@ export default function Sales() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Sales</h1>
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <h1 className="text-2xl font-semibold tracking-tight">Sales</h1>
+        </div>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Record Sale
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search by code, client, item, seller, status…"
+          noMargin
+        />
+        <FilterSelect
+          label="Confirmation"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "pending", label: "Pending" },
+            { value: "confirmed", label: "Confirmed" },
+            { value: "disputed", label: "Disputed" },
+          ]}
+        />
+        <FilterSelect
+          label="Transfer"
+          value={transferFilter}
+          onChange={setTransferFilter}
+          options={[
+            { value: "none", label: "None" },
+            { value: "pending", label: "Pending" },
+            { value: "confirmed", label: "Confirmed" },
+          ]}
+        />
+        <FilterSelect
+          label="Seller"
+          value={sellerFilter}
+          onChange={setSellerFilter}
+          options={[
+            { value: "agent", label: "Agent" },
+            { value: "individual_distributor", label: "Distributor" },
+          ]}
+        />
+      </div>
+
+      <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -278,6 +353,15 @@ export default function Sales() {
                   No sales recorded.
                 </TableCell>
               </TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={12}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No results for "{query}".
+                </TableCell>
+              </TableRow>
             ) : (
               pageItems.map((r) => (
                 <TableRow key={r.id}>
@@ -307,27 +391,11 @@ export default function Sales() {
                     >
                       {r.confirmation_status}
                     </span>
-                    {r.confirmation_status === "pending" && !isAgent && (
-                      <button
-                        onClick={() => confirmSale(r)}
-                        className="ml-2 text-xs text-primary underline"
-                      >
-                        confirm
-                      </button>
-                    )}
                   </TableCell>
                   <TableCell>
                     {r.transfer_status === "pending" ? (
                       <span className="inline-flex items-center gap-1 text-xs text-amber-700">
                         <AlertTriangle className="h-3 w-3" /> pending
-                        {!isAgent && (
-                          <button
-                            onClick={() => confirmTransfer(r)}
-                            className="underline text-primary"
-                          >
-                            approve
-                          </button>
-                        )}
                       </span>
                     ) : r.transfer_status === "confirmed" ? (
                       <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
@@ -338,13 +406,35 @@ export default function Sales() {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <button
-                      onClick={() => openItems(r)}
-                      title="View items"
-                      className="rounded p-1.5 hover:bg-accent"
-                    >
-                      <Eye className="h-4 w-4" />
-                    </button>
+                    <RowActions
+                      items={[
+                        {
+                          label: "View items",
+                          icon: <Eye className="h-4 w-4" />,
+                          onClick: () => openItems(r),
+                        },
+                        ...(r.confirmation_status === "pending" && !isAgent
+                          ? [
+                              { divider: true },
+                              {
+                                label: "Confirm sale",
+                                icon: <Check className="h-4 w-4" />,
+                                onClick: () => confirmSale(r),
+                              },
+                            ]
+                          : []),
+                        ...(r.transfer_status === "pending" && !isAgent
+                          ? [
+                              { divider: true },
+                              {
+                                label: "Approve transfer proof",
+                                icon: <AlertTriangle className="h-4 w-4" />,
+                                onClick: () => confirmTransfer(r),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))
