@@ -246,7 +246,7 @@ export default function ClientDetail() {
       <pDisputes.Pag />
 
       <Dialog open={flagOpen} onOpenChange={setFlagOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Flag Dispute — {client.name}</DialogTitle>
           </DialogHeader>

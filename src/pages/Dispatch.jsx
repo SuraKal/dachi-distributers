@@ -475,7 +475,7 @@ export default function Dispatch() {
       <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>New Dispatch</DialogTitle>
           </DialogHeader>

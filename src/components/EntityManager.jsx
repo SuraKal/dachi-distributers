@@ -35,6 +35,8 @@ import BackButton from "@/components/BackButton";
  * @param {Array<{ key: string; label: string; render?: (row: any) => any }>} props.columns
  * @param {Array<{ key: string; label: string; type?: string; options?: any[] }>} props.formFields
  * @param {Array<{ key: string; label: string; options: Array<{ value: any; label: string }> }>} [props.filters]
+ * @param {Array<{ key: string; icon: React.ReactNode; title: string; onClick: (row: any) => void }>} [props.rowActions]
+ * @param {(ctx: { reload: () => Promise<void> }) => React.ReactNode} [props.extraDialogs]
  * @param {(payload: any) => any} [props.onBeforeSave]
  * @param {string} [props.emptyMessage]
  * @param {(row: any) => string} [props.rowLink]
@@ -45,6 +47,8 @@ export default function EntityManager({
   columns,
   formFields,
   filters,
+  rowActions,
+  extraDialogs,
   onBeforeSave,
   emptyMessage,
   rowLink,
@@ -219,6 +223,16 @@ export default function EntityManager({
                   ))}
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
+                      {(rowActions || []).map((a) => (
+                        <button
+                          key={a.key}
+                          onClick={() => a.onClick(row)}
+                          title={a.title}
+                          className="rounded p-1.5 hover:bg-accent"
+                        >
+                          {a.icon}
+                        </button>
+                      ))}
                       <button
                         onClick={() => openEdit(row)}
                         className="rounded p-1.5 hover:bg-accent"
@@ -243,7 +257,7 @@ export default function EntityManager({
       <Pag />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>
               {editing ? `Edit ${title}` : `Add ${title}`}
@@ -302,6 +316,8 @@ export default function EntityManager({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {extraDialogs ? extraDialogs({ reload: load }) : null}
     </div>
   );
 }

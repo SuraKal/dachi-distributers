@@ -277,7 +277,7 @@ export default function StockTransfers() {
       <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Transfer Stock</DialogTitle>
           </DialogHeader>

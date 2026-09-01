@@ -20,6 +20,7 @@ module.exports = async function seed(base44) {
     "IndividualDistributor",
     "GoodsReceipt",
     "SupplierPayment",
+    "SupplierPayableAdjustment",
     "StockAdjustment",
     "Sale",
     "SaleItem",
@@ -525,6 +526,56 @@ module.exports = async function seed(base44) {
     },
   ];
   await base44.entities.StockAdjustment.bulkCreate(adjBase);
+
+  // --- supplier payable adjustment history (mirrors supplier payable story) ---
+  const payableAdjBase = [
+    {
+      supplier_id: suppliers[0].id,
+      supplier_name: suppliers[0].name,
+      amount_change: 450000,
+      reason: "opening_balance",
+      reference: "Opening balance",
+      date: D(22),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      supplier_id: suppliers[0].id,
+      supplier_name: suppliers[0].name,
+      amount_change: 950000,
+      reason: "purchase",
+      reference: "Goods receipts credit",
+      date: D(18),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      supplier_id: suppliers[0].id,
+      supplier_name: suppliers[0].name,
+      amount_change: -400000,
+      reason: "payment",
+      reference: "SP-001",
+      date: D(14),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      supplier_id: suppliers[0].id,
+      supplier_name: suppliers[0].name,
+      amount_change: -600000,
+      reason: "payment",
+      reference: "SP-002 (TXN-SP-4471)",
+      date: D(9),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+    {
+      supplier_id: suppliers[0].id,
+      supplier_name: suppliers[0].name,
+      amount_change: -250000,
+      reason: "payment",
+      reference: "SP-003 (TXN-SP-4490)",
+      date: D(5),
+      created_by_name: uname(pickUser(admins, 0)),
+    },
+  ];
+  await base44.entities.SupplierPayableAdjustment.bulkCreate(payableAdjBase);
 
   // --- sales (with unique codes) ---
   const salesData = [

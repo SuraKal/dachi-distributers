@@ -678,7 +678,7 @@ export default function Sales() {
 
       {/* View items */}
       <Dialog open={!!viewSale} onOpenChange={(v) => !v && setViewSale(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               Sale Items — {viewSale?.client_name} ({viewSale?.date})

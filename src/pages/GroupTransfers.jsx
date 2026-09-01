@@ -221,7 +221,7 @@ export default function GroupTransfers() {
       <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>New Group Movement</DialogTitle>
           </DialogHeader>

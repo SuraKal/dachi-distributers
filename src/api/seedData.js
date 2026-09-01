@@ -230,6 +230,13 @@ export function buildSeedData() {
       { id: "sp-2", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount: 600000, method: "transfer", reference_number: "TXN-SP-4471", proof_url: P(1).image_url, note: "Bank transfer", date: D(9) },
       { id: "sp-3", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount: 250000, method: "transfer", reference_number: "TXN-SP-4490", proof_url: P(2).image_url, date: D(5) },
     ],
+    SupplierPayableAdjustment: [
+      { id: "spa-1", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount_change: 450000, reason: "opening_balance", reference: "Opening balance", date: D(22), created_by_name: uname(pickUser(admins, 0)) },
+      { id: "spa-2", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount_change: 950000, reason: "purchase", reference: "Goods receipts credit", date: D(18), created_by_name: uname(pickUser(admins, 0)) },
+      { id: "spa-3", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount_change: -400000, reason: "payment", reference: "SP-001", date: D(14), created_by_name: uname(pickUser(admins, 0)) },
+      { id: "spa-4", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount_change: -600000, reason: "payment", reference: "SP-002 (TXN-SP-4471)", date: D(9), created_by_name: uname(pickUser(admins, 0)) },
+      { id: "spa-5", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount_change: -250000, reason: "payment", reference: "SP-003 (TXN-SP-4490)", date: D(5), created_by_name: uname(pickUser(admins, 0)) },
+    ],
     StockAdjustment: [
       { id: "sa-1", product_id: P(0).id, product_name: P(0).name, quantity_change: 200, reason: "restock", source: suppliers[0].name, reference: "GR-001", date: D(20), created_by_name: uname(pickUser(admins, 0)) },
       { id: "sa-2", product_id: P(0).id, product_name: P(0).name, quantity_change: -50, reason: "sale", source: "Sales", reference: "SAL-0001", date: D(12), created_by_name: uname(pickUser(agents, 0)) },

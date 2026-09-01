@@ -245,7 +245,7 @@ export default function SupplierPayments() {
       <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Record Supplier Payment</DialogTitle>
           </DialogHeader>

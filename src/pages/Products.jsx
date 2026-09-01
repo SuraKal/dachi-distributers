@@ -324,7 +324,7 @@ export default function Products() {
       <Pag />
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>
               {editing ? "Edit Product" : "Add Product"}
@@ -424,7 +424,7 @@ export default function Products() {
       </Dialog>
 
       <Dialog open={adjOpen} onOpenChange={setAdjOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Adjust Stock — {adjProduct?.name}</DialogTitle>
           </DialogHeader>
@@ -503,7 +503,7 @@ export default function Products() {
       </Dialog>
 
       <Dialog open={histOpen} onOpenChange={setHistOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Stock History — {histProduct?.name}</DialogTitle>
           </DialogHeader>

@@ -1,0 +1,49 @@
+{
+  "name": "SupplierPayableAdjustment",
+  "type": "object",
+  "properties": {
+    "supplier_id": {
+      "type": "string",
+      "title": "Supplier",
+    },
+    "supplier_name": {
+      "type": "string",
+      "title": "Supplier Name",
+    },
+    "amount_change": {
+      "type": "number",
+      "title": "Amount Change",
+    },
+    "reason": {
+      "type": "string",
+      "title": "Reason",
+      "enum": [
+        "purchase",
+        "payment",
+        "credit_note",
+        "correction",
+        "opening_balance",
+        "other",
+      ],
+      "default": "purchase",
+    },
+    "reference": {
+      "type": "string",
+      "title": "Reference / Note",
+    },
+    "document_url": {
+      "type": "string",
+      "title": "Document",
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+    "created_by_name": {
+      "type": "string",
+      "title": "Created By",
+    },
+  },
+  "required": ["supplier_id", "amount_change", "date"],
+}

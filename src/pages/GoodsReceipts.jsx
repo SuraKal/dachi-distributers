@@ -267,7 +267,7 @@ export default function GoodsReceipts() {
       <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Record Goods Receipt</DialogTitle>
           </DialogHeader>

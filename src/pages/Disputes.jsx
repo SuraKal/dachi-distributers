@@ -234,7 +234,7 @@ export default function Disputes() {
       <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Open Dispute</DialogTitle>
           </DialogHeader>
