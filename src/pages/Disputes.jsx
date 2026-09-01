@@ -38,6 +38,7 @@ export default function Disputes() {
     sale_id: "",
     reason: "",
     dispatch_id: "",
+    dispatch_code: "",
     date: new Date().toISOString().slice(0, 10),
   });
   const [resolving, setResolving] = useState(null);
@@ -97,6 +98,7 @@ export default function Disputes() {
         sale_id: "",
         reason: "",
         dispatch_id: "",
+        dispatch_code: "",
         date: new Date().toISOString().slice(0, 10),
       });
       await load();
@@ -197,7 +199,8 @@ export default function Disputes() {
                       {r.client_name || r.distributor_name || "—"}
                     </TableCell>
                     <TableCell className="font-mono text-xs">
-                      {dispatches.find((x) => x.id === r.dispatch_id)?.code ||
+                      {r.dispatch_code ||
+                        dispatches.find((x) => x.id === r.dispatch_id)?.code ||
                         "—"}
                     </TableCell>
                     <TableCell className="max-w-xs">{r.reason}</TableCell>
@@ -259,9 +262,16 @@ export default function Disputes() {
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                 value={form.dispatch_id}
-                onChange={(e) =>
-                  setForm({ ...form, dispatch_id: e.target.value })
-                }
+                onChange={(e) => {
+                  const x = dispatches.find(
+                    (d) => d.id === e.target.value,
+                  );
+                  setForm({
+                    ...form,
+                    dispatch_id: e.target.value,
+                    dispatch_code: x?.code || "",
+                  });
+                }}
               >
                 <option value="">No dispatch</option>
                 {dispatches.map((x) => (

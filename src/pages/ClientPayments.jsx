@@ -32,6 +32,7 @@ import ProofInput from "@/components/ProofInput";
 export default function ClientPayments() {
   const [rows, setRows] = useState([]);
   const [clients, setClients] = useState([]);
+  const [dispatches, setDispatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -40,6 +41,8 @@ export default function ClientPayments() {
     amount: 0,
     method: "cash",
     proof_url: "",
+    dispatch_id: "",
+    dispatch_code: "",
     date: new Date().toISOString().slice(0, 10),
   });
   const [query, setQuery] = useState("");
@@ -49,7 +52,7 @@ export default function ClientPayments() {
   const filtered = useMemo(
     () =>
       rows.filter((r) =>
-        matchesQuery(r, ["client_name", "method", "status", "date"], query, {
+        matchesQuery(r, ["client_name", "method", "status", "date", "dispatch_code"], query, {
           status: statusFilter,
           method: methodFilter,
           client_id: clientFilter,
@@ -61,12 +64,14 @@ export default function ClientPayments() {
 
   const load = async () => {
     setLoading(true);
-    const [p, c] = await Promise.all([
+    const [p, c, dis] = await Promise.all([
       base44.entities.ClientPayment.list("-created_date", 200),
       base44.entities.Client.list(),
+      base44.entities.Dispatch.list("-created_date", 200).catch(() => []),
     ]);
     setRows(p);
     setClients(c);
+    setDispatches(dis);
     setLoading(false);
   };
 
@@ -84,6 +89,8 @@ export default function ClientPayments() {
         ...form,
         amount,
         client_name: client?.name || "",
+        dispatch_id: form.dispatch_id || "",
+        dispatch_code: form.dispatch_code || "",
         status: isTransfer ? "pending" : "confirmed",
       };
       await base44.entities.ClientPayment.create(payload);
@@ -99,6 +106,8 @@ export default function ClientPayments() {
         amount: 0,
         method: "cash",
         proof_url: "",
+        dispatch_id: "",
+        dispatch_code: "",
         date: new Date().toISOString().slice(0, 10),
       });
       await load();
@@ -171,6 +180,7 @@ export default function ClientPayments() {
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Client</TableHead>
+              <TableHead>Dispatch</TableHead>
               <TableHead>Amount</TableHead>
               <TableHead>Method</TableHead>
               <TableHead>Status</TableHead>
@@ -182,7 +192,7 @@ export default function ClientPayments() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={8}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -191,7 +201,7 @@ export default function ClientPayments() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={8}
                   className="text-center text-muted-foreground py-8"
                 >
                   No payments recorded.
@@ -200,7 +210,7 @@ export default function ClientPayments() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={8}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -211,6 +221,11 @@ export default function ClientPayments() {
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell>{r.client_name}</TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {r.dispatch_code ||
+                      dispatches.find((x) => x.id === r.dispatch_id)?.code ||
+                      "—"}
+                  </TableCell>
                   <TableCell>{(r.amount || 0).toLocaleString()}</TableCell>
                   <TableCell>{r.method}</TableCell>
                   <TableCell>
@@ -322,6 +337,28 @@ export default function ClientPayments() {
                   <option value="transfer">Transfer</option>
                 </select>
               </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Dispatch (optional)</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.dispatch_id}
+                onChange={(e) => {
+                  const x = dispatches.find((d) => d.id === e.target.value);
+                  setForm({
+                    ...form,
+                    dispatch_id: e.target.value,
+                    dispatch_code: x?.code || "",
+                  });
+                }}
+              >
+                <option value="">No dispatch</option>
+                {dispatches.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.code} — {x.manager_name || x.product_name}
+                  </option>
+                ))}
+              </select>
             </div>
             <ProofInput
               label="Proof (receipt / transfer slip — link or file)"

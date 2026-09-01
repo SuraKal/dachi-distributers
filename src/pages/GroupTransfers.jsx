@@ -37,6 +37,7 @@ export default function GroupTransfers() {
   const [rows, setRows] = useState([]);
   const [products, setProducts] = useState([]);
   const [agents, setAgents] = useState([]);
+  const [dispatches, setDispatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -44,6 +45,8 @@ export default function GroupTransfers() {
     product_id: "",
     quantity: 0,
     selected: [],
+    dispatch_id: "",
+    dispatch_code: "",
     note: "",
     date: today(),
   });
@@ -64,14 +67,16 @@ export default function GroupTransfers() {
   const load = async () => {
     setLoading(true);
     try {
-      const [g, p, u] = await Promise.all([
+      const [g, p, u, dis] = await Promise.all([
         base44.entities.GroupTransfer.list("-created_date", 200),
         base44.entities.Product.list(),
         base44.entities.User.list().catch(() => []),
+        base44.entities.Dispatch.list("-created_date", 200).catch(() => []),
       ]);
       setRows(g);
       setProducts(p);
       setAgents(u.filter((x) => x.role === "sales_agent"));
+      setDispatches(dis);
     } finally {
       setLoading(false);
     }
@@ -114,6 +119,8 @@ export default function GroupTransfers() {
         quantity: qty,
         agent_ids: form.selected.join(","),
         agent_names: names.join(", "),
+        dispatch_id: form.dispatch_id || "",
+        dispatch_code: form.dispatch_code || "",
         note: form.note,
         date: form.date,
       });
@@ -127,6 +134,8 @@ export default function GroupTransfers() {
         product_id: "",
         quantity: 0,
         selected: [],
+        dispatch_id: "",
+        dispatch_code: "",
         note: "",
         date: today(),
       });
@@ -277,6 +286,28 @@ export default function GroupTransfers() {
                   ))
                 )}
               </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Dispatch (optional)</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.dispatch_id}
+                onChange={(e) => {
+                  const x = dispatches.find((d) => d.id === e.target.value);
+                  setForm({
+                    ...form,
+                    dispatch_id: e.target.value,
+                    dispatch_code: x?.code || "",
+                  });
+                }}
+              >
+                <option value="">No dispatch</option>
+                {dispatches.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.code} — {x.manager_name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="grid gap-1.5">
               <Label>Note</Label>

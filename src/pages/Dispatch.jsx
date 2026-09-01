@@ -23,7 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
-import { Plus, Eye, Check, X, CheckCircle2 } from "lucide-react";
+import { Plus, Eye, Check, X, CheckCircle2, Trash2 } from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
@@ -43,12 +43,24 @@ const statusColor = {
   completed: "bg-emerald-100 text-emerald-800",
 };
 
+const emptyForm = () => ({
+  manager_id: "",
+  selected: [],
+  items: [],
+  payment_method: "cash",
+  cash_amount: 0,
+  credit_amount: 0,
+  transfer_reference: "",
+  proof_url: "",
+  note: "",
+  date: today(),
+});
+
 export default function Dispatch() {
   const { user } = useAuth();
   const role = user?.role || "admin";
   const me = user?.full_name || user?.phone;
-  const canCreate = ["admin", "sales_manager", "store_manager"].includes(role);
-  const isAgent = role === "sales_agent";
+  const canCreate = ["admin", "store_manager"].includes(role);
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [products, setProducts] = useState([]);
@@ -56,51 +68,37 @@ export default function Dispatch() {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    is_group: false,
-    to_user_id: "",
-    to_type: "sales_agent",
-    product_id: "",
-    quantity: 0,
-    payment_method: "cash",
-    cash_amount: 0,
-    credit_amount: 0,
-    transfer_reference: "",
-    proof_url: "",
-    note: "",
-    date: today(),
-    selected: [],
-  });
+  const [form, setForm] = useState(emptyForm);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
   const [methodFilter, setMethodFilter] = useState("");
   const navigate = useNavigate();
-  const filtered = useMemo(
-    () =>
-      rows.filter((r) =>
-        matchesQuery(
-          r,
-          [
-            "code",
-            "from_name",
-            "to_name",
-            "agent_names",
-            "product_name",
-            "payment_method",
-            "status",
-            "note",
-          ],
-          query,
-          {
-            status: statusFilter,
-            is_group: typeFilter,
-            payment_method: methodFilter,
-          },
-        ),
+
+  const filtered = useMemo(() => {
+    let list = rows.filter((r) =>
+      matchesQuery(
+        r,
+        [
+          "code",
+          "from_name",
+          "manager_name",
+          "agent_names",
+          "product_name",
+          "payment_method",
+          "status",
+          "note",
+        ],
+        query,
+        { status: statusFilter, payment_method: methodFilter },
       ),
-    [rows, query, statusFilter, typeFilter, methodFilter],
-  );
+    );
+    // Filtering by payment amount mirrors the goods-receipts pattern.
+    if (methodFilter === "cash")
+      list = list.filter((r) => (r.cash_amount || 0) > 0);
+    if (methodFilter === "credit")
+      list = list.filter((r) => (r.credit_amount || 0) > 0);
+    return list;
+  }, [rows, query, statusFilter, methodFilter]);
   const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
@@ -112,18 +110,13 @@ export default function Dispatch() {
         base44.entities.User.list().catch(() => []),
       ]);
       let list = d;
-      if (isAgent)
-        list = d.filter(
-          (x) =>
-            x.to_user_id === user.id ||
-            (x.agent_ids || "").split(",").includes(user.id),
+      if (role === "sales_agent")
+        list = d.filter((x) =>
+          (x.agent_ids || "").split(",").includes(user.id),
         );
-      else if (role === "sales_manager" || role === "store_manager")
+      else if (role === "sales_manager")
         list = d.filter(
-          (x) =>
-            x.from_user_id === user.id ||
-            x.to_user_id === user.id ||
-            (x.agent_ids || "").split(",").includes(user.id),
+          (x) => x.manager_id === user.id || x.from_user_id === user.id,
         );
       setRows(list);
       setProducts(p);
@@ -136,12 +129,7 @@ export default function Dispatch() {
     load();
   }, []);
 
-  const recipients = users.filter(
-    (u) =>
-      u.role === "sales_manager" ||
-      u.role === "sales_agent" ||
-      u.role === "store_manager",
-  );
+  const managers = users.filter((u) => u.role === "sales_manager");
   const agents = users.filter((u) => u.role === "sales_agent");
 
   const toggleAgent = (id) =>
@@ -152,22 +140,36 @@ export default function Dispatch() {
         : [...f.selected, id],
     }));
 
+  const addItem = () =>
+    setForm((f) => ({
+      ...f,
+      items: [...f.items, { product_id: "", quantity: 0 }],
+    }));
+  const updateItem = (i, patch) =>
+    setForm((f) => ({
+      ...f,
+      items: f.items.map((it, j) => (j === i ? { ...it, ...patch } : it)),
+    }));
+  const removeItem = (i) =>
+    setForm((f) => ({ ...f, items: f.items.filter((_, j) => j !== i) }));
+
+  const unitOf = (p) =>
+    `${p.unit_size && p.unit_size !== 1 ? p.unit_size + " " : ""}${p.unit_type || "piece"}`;
+
   const save = async () => {
-    if (!form.product_id) {
-      toast({ title: "Select a product", variant: "destructive" });
+    if (!form.manager_id) {
+      toast({ title: "Select a sales manager", variant: "destructive" });
       return;
     }
-    const qty = Number(form.quantity);
-    if (!qty) {
-      toast({ title: "Enter a quantity", variant: "destructive" });
+    if (!form.selected.length) {
+      toast({ title: "Select at least one sales agent", variant: "destructive" });
       return;
     }
-    if (form.is_group && !form.selected.length) {
-      toast({ title: "Select at least one agent", variant: "destructive" });
-      return;
-    }
-    if (!form.is_group && !form.to_user_id) {
-      toast({ title: "Select a recipient", variant: "destructive" });
+    const validItems = form.items.filter(
+      (it) => it.product_id && Number(it.quantity) > 0,
+    );
+    if (!validItems.length) {
+      toast({ title: "Add at least one product line", variant: "destructive" });
       return;
     }
     if (form.payment_method === "transfer" && !form.transfer_reference) {
@@ -183,39 +185,35 @@ export default function Dispatch() {
     }
     setSaving(true);
     try {
-      const product = products.find((p) => p.id === form.product_id);
-      const unit = product
-        ? `${product.unit_size && product.unit_size !== 1 ? product.unit_size + " " : ""}${product.unit_type || "piece"}`
-        : "";
-      const toUser = users.find((u) => u.id === form.to_user_id);
-      const chosenAgents = form.is_group
-        ? form.selected
-            .map((id) => users.find((u) => u.id === id))
-            .filter(Boolean)
-        : [];
+      const manager = users.find((u) => u.id === form.manager_id);
+      const chosenAgents = form.selected
+        .map((id) => users.find((u) => u.id === id))
+        .filter(Boolean);
       const agentNames = chosenAgents.map((u) => u.full_name || u.phone);
+      const itemRows = validItems.map((it) => ({
+        product: products.find((p) => p.id === it.product_id),
+        quantity: Math.round(Number(it.quantity)),
+      }));
+      const totalQty = itemRows.reduce((a, x) => a + x.quantity, 0);
+      const code = genCode("DCH");
+      const productSummary =
+        itemRows.length === 1
+          ? itemRows[0].product?.name || ""
+          : `${itemRows.length} products`;
       const dispatch = await base44.entities.Dispatch.create({
-        code: genCode("DCH"),
+        code,
         from_user_id: user.id,
         from_name: me,
-        from_type:
-          role === "sales_manager"
-            ? "sales_manager"
-            : role === "store_manager"
-              ? "store_manager"
-              : "admin",
-        to_user_id: form.is_group ? "" : form.to_user_id,
-        to_name: form.is_group
-          ? "Group"
-          : toUser?.full_name || toUser?.phone || "",
-        to_type: form.to_type,
-        is_group: form.is_group,
-        agent_ids: form.is_group ? form.selected.join(",") : "",
-        agent_names: form.is_group ? agentNames.join(", ") : "",
-        product_id: form.product_id,
-        product_name: product?.name || "",
-        unit,
-        quantity: qty,
+        from_type: role === "store_manager" ? "store_manager" : "admin",
+        manager_id: form.manager_id,
+        manager_name: manager?.full_name || manager?.phone || "",
+        manager_type: "sales_manager",
+        agent_ids: form.selected.join(","),
+        agent_names: agentNames.join(", "),
+        product_count: itemRows.length,
+        product_name: productSummary,
+        unit: itemRows[0].product ? unitOf(itemRows[0].product) : "",
+        quantity: totalQty,
         payment_method: form.payment_method,
         cash_amount: Number(form.cash_amount),
         credit_amount: Number(form.credit_amount),
@@ -225,50 +223,35 @@ export default function Dispatch() {
         note: form.note,
         date: form.date,
       });
-      await base44.entities.Product.update(product.id, {
-        stock_quantity: Math.max(0, (product.stock_quantity || 0) - qty),
-      });
-      await base44.entities.StockAdjustment.create({
-        product_id: product.id,
-        product_name: product.name,
-        quantity_change: -qty,
-        reason: "transfer_out",
-        source: `Dispatch ${dispatch.code}`,
-        reference: me,
-        date: form.date,
-        created_by_name: me,
-      });
-      if (form.is_group) {
-        await base44.entities.GroupTransfer.create({
+      for (const it of itemRows) {
+        await base44.entities.DispatchItem.create({
           dispatch_id: dispatch.id,
-          manager_id: user.id,
-          manager_name: me,
-          product_id: product.id,
-          product_name: product.name,
-          quantity: qty,
-          agent_ids: form.selected.join(","),
-          agent_names: agentNames.join(", "),
-          note: form.note,
+          dispatch_code: dispatch.code,
+          product_id: it.product.id,
+          product_name: it.product.name,
+          unit: unitOf(it.product),
+          quantity: it.quantity,
+        });
+        await base44.entities.Product.update(it.product.id, {
+          stock_quantity: Math.max(
+            0,
+            (it.product.stock_quantity || 0) - it.quantity,
+          ),
+        });
+        await base44.entities.StockAdjustment.create({
+          product_id: it.product.id,
+          product_name: it.product.name,
+          quantity_change: -it.quantity,
+          reason: "transfer_out",
+          source: `Dispatch ${dispatch.code}`,
+          reference: me,
           date: form.date,
+          created_by_name: me,
         });
       }
-      toast({ title: "Dispatch created" });
+      toast({ title: `Dispatch ${code} created` });
       setOpen(false);
-      setForm({
-        is_group: false,
-        to_user_id: "",
-        to_type: "sales_agent",
-        product_id: "",
-        quantity: 0,
-        payment_method: "cash",
-        cash_amount: 0,
-        credit_amount: 0,
-        transfer_reference: "",
-        proof_url: "",
-        note: "",
-        date: today(),
-        selected: [],
-      });
+      setForm(emptyForm());
       await load();
     } finally {
       setSaving(false);
@@ -280,27 +263,28 @@ export default function Dispatch() {
     await load();
   };
 
+  const isPartOf = (d) =>
+    (d.agent_ids || "").split(",").includes(user.id) ||
+    (role === "sales_manager" && d.manager_id === user.id);
+
   const canAccept = (d) => {
     if (d.status !== "pending") return false;
-    if (isAgent)
-      return (
-        d.to_user_id === user.id ||
-        (d.agent_ids || "").split(",").includes(user.id)
-      );
-    if (role === "sales_manager" || role === "store_manager")
-      return (
-        d.to_user_id === user.id ||
-        d.from_user_id === user.id ||
-        (d.agent_ids || "").split(",").includes(user.id)
-      );
+    if (role === "sales_agent") return isPartOf(d);
+    if (role === "sales_manager") return d.manager_id === user.id;
     return true;
   };
-  const canComplete = (d) => d.status === "accepted" && !isAgent;
+  const canComplete = (d) =>
+    d.status === "accepted" &&
+    (["admin", "store_manager"].includes(role) ||
+      (role === "sales_manager" && d.manager_id === user.id));
 
-  const toLabel = (d) =>
-    d.is_group
-      ? `Group: ${d.agent_names || "—"}`
-      : `${d.to_name || "—"} (${d.to_type || ""})`;
+  const roleLabel = {
+    admin: "Admin",
+    owner: "Owner",
+    sales_manager: "Sales Manager",
+    store_manager: "Store Manager",
+    sales_agent: "Sales Agent",
+  };
 
   return (
     <div>
@@ -312,8 +296,9 @@ export default function Dispatch() {
               Dispatch Management
             </h1>
             <p className="text-sm text-muted-foreground">
-              Distribute stock to sales managers and agents; track sales,
-              returns and disputes per dispatch.
+              Assign products and people (sales manager + sales agents) to a
+              team. The dispatch code is the source of truth for sales, returns,
+              disputes, reports, group movements and payments.
             </p>
           </div>
         </div>
@@ -328,7 +313,7 @@ export default function Dispatch() {
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search by code, party, product, status…"
+          placeholder="Search by code, manager, agents, products…"
           noMargin
         />
         <FilterSelect
@@ -340,15 +325,6 @@ export default function Dispatch() {
             { value: "accepted", label: "Accepted" },
             { value: "rejected", label: "Rejected" },
             { value: "completed", label: "Completed" },
-          ]}
-        />
-        <FilterSelect
-          label="Type"
-          value={typeFilter}
-          onChange={setTypeFilter}
-          options={[
-            { value: "true", label: "Group" },
-            { value: "false", label: "Individual" },
           ]}
         />
         <FilterSelect
@@ -370,9 +346,10 @@ export default function Dispatch() {
             <TableRow>
               <TableHead>Code</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead>From</TableHead>
-              <TableHead>To</TableHead>
-              <TableHead>Product</TableHead>
+              <TableHead>Created By</TableHead>
+              <TableHead>Sales Manager</TableHead>
+              <TableHead>Agents</TableHead>
+              <TableHead>Products</TableHead>
               <TableHead>Qty</TableHead>
               <TableHead>Method</TableHead>
               <TableHead>Status</TableHead>
@@ -383,7 +360,7 @@ export default function Dispatch() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={9}
+                  colSpan={10}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -392,7 +369,7 @@ export default function Dispatch() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={9}
+                  colSpan={10}
                   className="text-center text-muted-foreground py-8"
                 >
                   No dispatches yet.
@@ -401,7 +378,7 @@ export default function Dispatch() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={9}
+                  colSpan={10}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -414,20 +391,29 @@ export default function Dispatch() {
                     {r.code || "—"}
                   </TableCell>
                   <TableCell>{r.date}</TableCell>
-                  <TableCell>
+                  <TableCell className="max-w-[10rem]">
                     {r.from_name}{" "}
                     <span className="text-xs text-muted-foreground">
-                      ({r.from_type})
+                      ({roleLabel[r.from_type] || r.from_type})
                     </span>
                   </TableCell>
-                  <TableCell className="max-w-xs">{toLabel(r)}</TableCell>
-                  <TableCell>
-                    {r.product_name}{" "}
-                    <span className="text-xs text-muted-foreground">
-                      {r.unit ? `· ${r.unit}` : ""}
-                    </span>
+                  <TableCell className="font-medium max-w-[10rem]">
+                    {r.manager_name || "—"}
                   </TableCell>
-                  <TableCell>{r.quantity}</TableCell>
+                  <TableCell className="max-w-xs">{r.agent_names || "—"}</TableCell>
+                  <TableCell className="max-w-xs">
+                    {r.product_name || "—"}
+                    {r.product_count > 1 ? (
+                      <span className="block text-xs text-muted-foreground">
+                        {r.product_count} lines
+                      </span>
+                    ) : (
+                      <span className="block text-xs text-muted-foreground">
+                        {r.unit ? `· ${r.unit}` : ""}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell>{r.quantity || 0}</TableCell>
                   <TableCell>{r.payment_method}</TableCell>
                   <TableCell>
                     <span
@@ -440,7 +426,7 @@ export default function Dispatch() {
                     <RowActions
                       items={[
                         {
-                          label: "View",
+                          label: "View details",
                           icon: <Eye className="h-4 w-4" />,
                           onClick: () => navigate(`/dispatch/${r.id}`),
                         },
@@ -483,127 +469,122 @@ export default function Dispatch() {
       <Pag />
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>New Dispatch</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
             <p className="text-sm text-muted-foreground">
-              From: <b>{me}</b> (
-              {role === "sales_manager"
-                ? "Sales Manager"
-                : role === "store_manager"
-                  ? "Store Manager"
-                  : "Admin"})
+              Created by: <b>{me}</b> ({roleLabel[role]}) — dispatch links to a
+              unique code that sales, returns, disputes, reports, group
+              movements and payments will reference.
             </p>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.is_group}
-                onChange={(e) =>
-                  setForm({ ...form, is_group: e.target.checked })
-                }
-              />
-              Group dispatch (assign to multiple sales agents)
-            </label>
-            {form.is_group ? (
-              <div className="grid gap-1.5">
-                <Label>Sales Agents (group)</Label>
-                <div className="grid gap-2 max-h-44 overflow-y-auto rounded-md border p-3">
-                  {agents.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      No sales agents found.
-                    </p>
-                  ) : (
-                    agents.map((a) => (
-                      <label
-                        key={a.id}
-                        className="flex items-center gap-2 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={form.selected.includes(a.id)}
-                          onChange={() => toggleAgent(a.id)}
-                        />
-                        {a.full_name || a.phone}
-                      </label>
-                    ))
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-1.5">
-                  <Label>Recipient</Label>
-                  <select
-                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                    value={form.to_user_id}
-                    onChange={(e) => {
-                      const u = users.find((x) => x.id === e.target.value);
-                      setForm({
-                        ...form,
-                        to_user_id: e.target.value,
-                        to_type:
-                          u?.role === "sales_manager"
-                            ? "sales_manager"
-                            : u?.role === "store_manager"
-                              ? "store_manager"
-                              : "sales_agent",
-                      });
-                    }}
-                  >
-                    <option value="">Select user</option>
-                    {recipients.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.full_name || u.phone} ({u.role})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>Recipient Type</Label>
-                  <select
-                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                    value={form.to_type}
-                    onChange={(e) =>
-                      setForm({ ...form, to_type: e.target.value })
-                    }
-                  >
-                    <option value="sales_manager">Sales Manager</option>
-                    <option value="store_manager">Store Manager</option>
-                    <option value="sales_agent">Sales Agent</option>
-                  </select>
-                </div>
-              </div>
-            )}
+
             <div className="grid gap-1.5">
-              <Label>Product</Label>
+              <Label>Sales Manager *</Label>
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                value={form.product_id}
+                value={form.manager_id}
                 onChange={(e) =>
-                  setForm({ ...form, product_id: e.target.value })
+                  setForm({ ...form, manager_id: e.target.value })
                 }
               >
-                <option value="">Select product</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} (stock {p.stock_quantity || 0})
+                <option value="">Select sales manager</option>
+                {managers.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.full_name || u.phone}
                   </option>
                 ))}
               </select>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label>Quantity</Label>
-                <Input
-                  type="number"
-                  value={form.quantity}
-                  onChange={(e) =>
-                    setForm({ ...form, quantity: Number(e.target.value) })
-                  }
-                />
+
+            <div className="grid gap-1.5">
+              <Label>Sales Agents * (assigned to the manager)</Label>
+              <div className="grid gap-2 max-h-44 overflow-y-auto rounded-md border p-3">
+                {agents.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No sales agents found.
+                  </p>
+                ) : (
+                  agents.map((a) => (
+                    <label
+                      key={a.id}
+                      className="flex items-center gap-2 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={form.selected.includes(a.id)}
+                        onChange={() => toggleAgent(a.id)}
+                      />
+                      {a.full_name || a.phone}
+                    </label>
+                  ))
+                )}
               </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <Label>Products *</Label>
+                <Button size="sm" variant="outline" onClick={addItem}>
+                  <Plus className="h-4 w-4" /> Add line
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {form.items.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No products added yet.
+                  </p>
+                )}
+                {form.items.map((it, i) => (
+                  <div
+                    key={i}
+                    className="grid grid-cols-12 gap-2 items-end rounded-lg border p-2"
+                  >
+                    <div className="col-span-12 md:col-span-6 grid gap-1">
+                      <Label className="text-xs">Product</Label>
+                      <select
+                        className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                        value={it.product_id}
+                        onChange={(e) =>
+                          updateItem(i, { product_id: e.target.value })
+                        }
+                      >
+                        <option value="">Select</option>
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} (stock {p.stock_quantity || 0})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="col-span-4 md:col-span-3 grid gap-1">
+                      <Label className="text-xs">Qty</Label>
+                      <Input
+                        type="number"
+                        value={it.quantity}
+                        onChange={(e) =>
+                          updateItem(i, { quantity: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="col-span-4 md:col-span-3 flex justify-end">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9"
+                        title="Remove line"
+                        onClick={() => removeItem(i)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>Payment Method</Label>
                 <select

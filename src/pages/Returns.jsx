@@ -48,6 +48,7 @@ export default function Returns() {
     quantity: 0,
     reason: "",
     dispatch_id: "",
+    dispatch_code: "",
     date: today(),
   });
   const [query, setQuery] = useState("");
@@ -118,6 +119,7 @@ export default function Returns() {
         quantity: qty,
         reason: form.reason,
         dispatch_id: form.dispatch_id || "",
+        dispatch_code: form.dispatch_code || "",
         date: form.date,
       };
       await base44.entities.Return.create(payload);
@@ -135,8 +137,9 @@ export default function Returns() {
         to_type: "admin",
         product_id: "",
         quantity: 0,
-        reason: "",
+reason: "",
         dispatch_id: "",
+        dispatch_code: "",
         date: today(),
       });
       await load();
@@ -248,8 +251,9 @@ export default function Returns() {
                     </span>
                   </TableCell>
                   <TableCell className="font-mono text-xs">
-                    {dispatches.find((x) => x.id === r.dispatch_id)?.code ||
-                      "—"}
+{r.dispatch_code ||
+                    dispatches.find((x) => x.id === r.dispatch_id)?.code ||
+                    "—"}
                   </TableCell>
                   <TableCell>{r.product_name}</TableCell>
                   <TableCell>{r.quantity}</TableCell>
@@ -365,9 +369,16 @@ export default function Returns() {
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                 value={form.dispatch_id}
-                onChange={(e) =>
-                  setForm({ ...form, dispatch_id: e.target.value })
-                }
+                onChange={(e) => {
+                  const x = dispatches.find(
+                    (d) => d.id === e.target.value,
+                  );
+                  setForm({
+                    ...form,
+                    dispatch_id: e.target.value,
+                    dispatch_code: x?.code || "",
+                  });
+                }}
               >
                 <option value="">No dispatch</option>
                 {dispatches.map((x) => (

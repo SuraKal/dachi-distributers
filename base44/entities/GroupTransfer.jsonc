@@ -6,6 +6,11 @@
       "type": "string",
       "title": "Dispatch",
     },
+    "dispatch_code": {
+      "type": "string",
+      "title": "Dispatch Code",
+      "description": "Links back to the unique dispatch code (source of truth).",
+    },
     "manager_id": {
       "type": "string",
       "title": "Manager",

@@ -74,6 +74,7 @@ export function buildSeedData() {
   const users = SEED_USERS.map((u) => ({ ...u }));
   const byRole = (r) => users.filter((u) => u.role === r);
   const admins = byRole("admin").concat(byRole("owner"));
+  const storeManagers = byRole("store_manager");
   const managers = byRole("sales_manager");
   const agents = byRole("sales_agent");
   const pickUser = (arr, i) => arr[i % Math.max(1, arr.length)] || null;
@@ -156,13 +157,95 @@ export function buildSeedData() {
   const grpAgentIds = grpAgents.map((a) => a.id).join(",");
   const grpAgentNames = grpAgents.map(uname).join(", ");
 
-  const dispatches = [
-    { id: "dch-1", code: "DCH-0001", from_user_id: pickUser(admins, 0).id, from_name: uname(pickUser(admins, 0)), from_type: "admin", to_user_id: pickUser(agents, 0).id, to_name: uname(pickUser(agents, 0)), to_type: "sales_agent", is_group: false, product_id: P(0).id, product_name: P(0).name, unit: unitOf(P(0)), quantity: 80, payment_method: "cash", cash_amount: P(0).selling_price * 80, credit_amount: 0, status: "accepted", note: `${P(0).name} for northern route`, date: D(16) },
-    { id: "dch-2", code: "DCH-0002", from_user_id: pickUser(admins, 0).id, from_name: uname(pickUser(admins, 0)), from_type: "admin", to_user_id: pickUser(managers, 0).id, to_name: uname(pickUser(managers, 0)), to_type: "sales_manager", is_group: false, product_id: P(1).id, product_name: P(1).name, unit: unitOf(P(1)), quantity: 60, payment_method: "credit", cash_amount: 0, credit_amount: P(1).selling_price * 60, status: "accepted", note: `${P(1).name} on credit to manager`, date: D(14) },
-    { id: "dch-3", code: "DCH-0003", from_user_id: pickUser(admins, 0).id, from_name: uname(pickUser(admins, 0)), from_type: "admin", to_user_id: "", to_name: "Group", to_type: "sales_agent", is_group: true, agent_ids: grpAgentIds, agent_names: grpAgentNames, product_id: P(4).id, product_name: P(4).name, unit: unitOf(P(4)), quantity: 100, payment_method: "transfer", cash_amount: 0, credit_amount: 0, transfer_reference: "TXN-DCH-3301", proof_url: P(4).image_url, status: "pending", note: `Group ${P(4).name} campaign`, date: D(10) },
-    { id: "dch-4", code: "DCH-0004", from_user_id: pickUser(managers, 0).id, from_name: uname(pickUser(managers, 0)), from_type: "sales_manager", to_user_id: pickUser(agents, 1).id, to_name: uname(pickUser(agents, 1)), to_type: "sales_agent", is_group: false, product_id: P(2).id, product_name: P(2).name, unit: unitOf(P(2)), quantity: 40, payment_method: "split", cash_amount: Math.round((P(2).selling_price * 40) / 2), credit_amount: P(2).selling_price * 40 - Math.round((P(2).selling_price * 40) / 2), status: "completed", note: `${P(2).name} dispatch`, date: D(8) },
+  const dispatchSeed = [
+    {
+      id: "dch-1", code: "DCH-0001", from: pickUser(admins, 0), from_type: "admin",
+      manager: managers[0], agentList: grpAgents,
+      items: [{ p: P(0), qty: 80 }, { p: P(1), qty: 60 }],
+      payment_method: "cash", date: D(16),
+      status: "accepted", note: `${P(0).name} & ${P(1).name} for northern route`,
+    },
+    {
+      id: "dch-2", code: "DCH-0002", from: pickUser(storeManagers, 0), from_type: "store_manager",
+      manager: managers[0], agentList: [agents[2]],
+      items: [{ p: P(2), qty: 100 }, { p: P(4), qty: 60 }],
+      payment_method: "credit", date: D(14),
+      status: "accepted", note: `${P(2).name} & ${P(4).name} campaign on credit`,
+    },
+    {
+      id: "dch-3", code: "DCH-0003", from: pickUser(admins, 0), from_type: "admin",
+      manager: managers[0], agentList: grpAgents,
+      items: [{ p: P(4), qty: 100 }],
+      payment_method: "transfer", date: D(10),
+      status: "pending", note: `Group ${P(4).name} campaign`,
+    },
+    {
+      id: "dch-4", code: "DCH-0004", from: pickUser(storeManagers, 0), from_type: "store_manager",
+      manager: managers[0], agentList: [agents[1]],
+      items: [{ p: P(2), qty: 40 }],
+      payment_method: "split", date: D(8),
+      status: "completed", note: `${P(2).name} dispatch`,
+    },
   ];
+
+  const dispatches = dispatchSeed.map((s) => {
+    const totalQty = s.items.reduce((a, it) => a + it.qty, 0);
+    const totalValue = s.items.reduce((a, it) => a + it.qty * it.p.selling_price, 0);
+    const credit =
+      s.payment_method === "credit"
+        ? totalValue
+        : s.payment_method === "split"
+          ? Math.round(totalValue / 2)
+          : 0;
+    const cash =
+      s.payment_method === "cash"
+        ? totalValue
+        : s.payment_method === "split"
+          ? totalValue - credit
+          : 0;
+    return {
+      id: s.id,
+      code: s.code,
+      from_user_id: s.from.id,
+      from_name: uname(s.from),
+      from_type: s.from_type,
+      manager_id: s.manager.id,
+      manager_name: uname(s.manager),
+      manager_type: "sales_manager",
+      agent_ids: s.agentList.map((a) => a.id).join(","),
+      agent_names: s.agentList.map(uname).join(", "),
+      product_count: s.items.length,
+      product_name:
+        s.items.length === 1 ? s.items[0].p.name : `${s.items.length} products`,
+      unit:
+        s.items.length === 1 ? unitOf(s.items[0].p) : "mixed",
+      quantity: totalQty,
+      payment_method: s.payment_method,
+      cash_amount: cash,
+      credit_amount: credit,
+      transfer_reference: s.payment_method === "transfer" ? "TXN-DCH-3301" : "",
+      proof_url: s.payment_method === "transfer" ? P(4).image_url : "",
+      status: s.status,
+      note: s.note,
+      date: s.date,
+    };
+  });
   const DCH = (i) => dispatches[i];
+
+  const dispatchItems = [];
+  dispatchSeed.forEach((s, i) =>
+    s.items.forEach((it, j) => {
+      dispatchItems.push({
+        id: `di-${i + 1}-${j + 1}`,
+        dispatch_id: dispatches[i].id,
+        dispatch_code: dispatches[i].code,
+        product_id: it.p.id,
+        product_name: it.p.name,
+        unit: unitOf(it.p),
+        quantity: it.qty,
+      });
+    }),
+  );
 
   const salesData = [
     { code: "SAL-0001", seller: pickUser(agents, 0), client: C(0), items: [{ p: P(0), qty: 10, price: P(0).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "confirmed", tStatus: "none", date: D(12) },
@@ -175,6 +258,16 @@ export function buildSeedData() {
     { code: "SAL-0008", seller: pickUser(agents, 2), client: C(3), items: [{ p: P(3), qty: 8, price: P(3).selling_price }, { p: P(5), qty: 2, price: P(5).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "pending", tStatus: "none", date: D(0) },
   ];
 
+  const dispatchRef = [
+    { id: DCH(0).id, code: DCH(0).code },
+    { id: DCH(1).id, code: DCH(1).code },
+    { id: DCH(3).id, code: DCH(3).code },
+    null,
+    null,
+    null,
+    { id: DCH(1).id, code: DCH(1).code },
+    null,
+  ];
   const sales = salesData.map((s, i) => {
     const total = s.items.reduce((a, it) => a + it.qty * it.price, 0);
     const summary = s.items.map((it) => `${it.p.name} x${it.qty}`).join(", ");
@@ -184,7 +277,8 @@ export function buildSeedData() {
     return {
       id: `sale-${i + 1}`,
       code: s.code,
-      dispatch_id: [DCH(0).id, DCH(1).id, DCH(3).id, "", "", "", DCH(1).id, ""][i] || "",
+      dispatch_id: dispatchRef[i]?.id || "",
+      dispatch_code: dispatchRef[i]?.code || "",
       seller_id: s.seller.id,
       seller_name: uname(s.seller),
       seller_type: "agent",
@@ -269,30 +363,31 @@ export function buildSeedData() {
       { id: "st-4", from_name: uname(pickUser(managers, 0)), from_type: "sales_manager", to_name: uname(pickUser(agents, 2)), to_type: "sales_agent", product_id: P(5).id, product_name: P(5).name, quantity: 25, payment_method: "split", cash_amount: Math.round((P(5).selling_price * 25) / 2), credit_amount: P(5).selling_price * 25 - Math.round((P(5).selling_price * 25) / 2), date: D(3) },
     ],
     GroupTransfer: [
-      { id: "gt-1", dispatch_id: DCH(2).id, manager_id: pickUser(admins, 0).id, manager_name: uname(pickUser(admins, 0)), product_id: P(4).id, product_name: P(4).name, quantity: 100, agent_ids: grpAgentIds, agent_names: grpAgentNames, note: "Group water campaign (from dispatch DCH-0003)", date: D(10) },
+      { id: "gt-1", dispatch_id: DCH(2).id, dispatch_code: DCH(2).code, manager_id: pickUser(admins, 0).id, manager_name: uname(pickUser(admins, 0)), product_id: P(4).id, product_name: P(4).name, quantity: 100, agent_ids: grpAgentIds, agent_names: grpAgentNames, note: "Group water campaign (from dispatch DCH-0003)", date: D(10) },
       { id: "gt-2", dispatch_id: "", manager_id: pickUser(managers, 0).id, manager_name: uname(pickUser(managers, 0)), product_id: P(0).id, product_name: P(0).name, quantity: 100, agent_ids: grpAgentIds, agent_names: grpAgentNames, note: "Northern zone team — rice campaign", date: D(6) },
     ],
     Return: [
-      { id: "ret-1", dispatch_id: DCH(0).id, from_user_id: pickUser(agents, 0).id, from_name: uname(pickUser(agents, 0)), from_type: "sales_agent", to_user_id: pickUser(admins, 0).id, to_name: uname(pickUser(admins, 0)), to_type: "admin", product_id: P(0).id, product_name: P(0).name, quantity: 5, reason: "Expired stock returned by client", date: D(4) },
-      { id: "ret-2", dispatch_id: DCH(3).id, from_user_id: pickUser(agents, 1).id, from_name: uname(pickUser(agents, 1)), from_type: "sales_agent", to_user_id: pickUser(managers, 0).id, to_name: uname(pickUser(managers, 0)), to_type: "sales_manager", product_id: P(2).id, product_name: P(2).name, quantity: 8, reason: "Damaged packaging", date: D(2) },
+      { id: "ret-1", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, from_user_id: pickUser(agents, 0).id, from_name: uname(pickUser(agents, 0)), from_type: "sales_agent", to_user_id: pickUser(admins, 0).id, to_name: uname(pickUser(admins, 0)), to_type: "admin", product_id: P(0).id, product_name: P(0).name, quantity: 5, reason: "Expired stock returned by client", date: D(4) },
+      { id: "ret-2", dispatch_id: DCH(3).id, dispatch_code: DCH(3).code, from_user_id: pickUser(agents, 1).id, from_name: uname(pickUser(agents, 1)), from_type: "sales_agent", to_user_id: pickUser(managers, 0).id, to_name: uname(pickUser(managers, 0)), to_type: "sales_manager", product_id: P(2).id, product_name: P(2).name, quantity: 8, reason: "Damaged packaging", date: D(2) },
       { id: "ret-3", dispatch_id: "", from_user_id: pickUser(agents, 2).id, from_name: uname(pickUser(agents, 2)), from_type: "sales_agent", to_user_id: pickUser(admins, 0).id, to_name: uname(pickUser(admins, 0)), to_type: "admin", product_id: P(5).id, product_name: P(5).name, quantity: 3, reason: "Client cancelled order", date: D(0) },
     ],
     ClientPayment: [
-      { id: "cp-1", client_id: C(0).id, client_name: C(0).name, amount: 100000, method: "cash", status: "confirmed", date: D(11) },
-      { id: "cp-2", client_id: C(1).id, client_name: C(1).name, amount: 200000, method: "transfer", proof_url: P(1).image_url, status: "confirmed", date: D(6) },
-      { id: "cp-3", client_id: C(3).id, client_name: C(3).name, amount: 50000, method: "transfer", proof_url: P(2).image_url, status: "pending", date: D(1) },
-      { id: "cp-4", client_id: C(2).id, client_name: C(2).name, amount: 20000, method: "cash", status: "confirmed", date: D(0) },
+      { id: "cp-1", client_id: C(0).id, client_name: C(0).name, amount: 100000, method: "cash", status: "confirmed", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, date: D(11) },
+      { id: "cp-2", client_id: C(1).id, client_name: C(1).name, amount: 200000, method: "transfer", proof_url: P(1).image_url, status: "confirmed", dispatch_id: DCH(1).id, dispatch_code: DCH(1).code, date: D(6) },
+      { id: "cp-3", client_id: C(3).id, client_name: C(3).name, amount: 50000, method: "transfer", proof_url: P(2).image_url, status: "pending", dispatch_id: DCH(3).id, dispatch_code: DCH(3).code, date: D(1) },
+      { id: "cp-4", client_id: C(2).id, client_name: C(2).name, amount: 20000, method: "cash", status: "confirmed", dispatch_id: DCH(2).id, dispatch_code: DCH(2).code, date: D(0) },
     ],
     Dispute: [
-      { id: "dsp-1", code: "DSP-0001", dispatch_id: DCH(2).id, sale_id: sales[2].id, client_id: C(3).id, client_name: C(3).name, reason: "Short delivery — 2 units missing", status: "open", date: D(5) },
-      { id: "dsp-2", code: "DSP-0002", dispatch_id: DCH(0).id, sale_id: sales[4].id, client_id: C(4).id, client_name: C(4).name, reason: "Transfer proof not accepted by client", status: "open", date: D(1) },
+      { id: "dsp-1", code: "DSP-0001", dispatch_id: DCH(2).id, dispatch_code: DCH(2).code, sale_id: sales[2].id, client_id: C(3).id, client_name: C(3).name, reason: "Short delivery — 2 units missing", status: "open", date: D(5) },
+      { id: "dsp-2", code: "DSP-0002", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, sale_id: sales[4].id, client_id: C(4).id, client_name: C(4).name, reason: "Transfer proof not accepted by client", status: "open", date: D(1) },
       { id: "dsp-3", code: "DSP-0003", sale_id: sales[0].id, client_id: C(0).id, client_name: C(0).name, reason: "Pricing discrepancy on invoice", status: "resolved", resolution: "Corrected invoice and credited 5,000", date: D(8) },
     ],
     DailyReport: [
-      { id: "dr-1", agent_id: pickUser(agents, 0).id, agent_name: uname(pickUser(agents, 0)), report_date: D(1), summary: `Covered Addis Mini Mart and Merkato Supermarket. ${P(0).name} and ${P(4).name} moving fast.`, sales_count: 2, total_cash: 94500, total_credit: 94500, status: "approved", manager_name: uname(pickUser(managers, 0)), approved_date: D(1) },
-      { id: "dr-2", agent_id: pickUser(agents, 1).id, agent_name: uname(pickUser(agents, 1)), report_date: D(0), summary: `${P(1).name} transfer sale confirmed; ${P(2).name} sale pending confirmation.`, sales_count: 2, total_cash: 0, total_credit: 0, status: "submitted" },
-      { id: "dr-3", agent_id: pickUser(agents, 2).id, agent_name: uname(pickUser(agents, 2)), report_date: D(0), summary: `${P(5).name} pack sale via transfer; ${P(3).name} combo pending.`, sales_count: 2, total_cash: Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), total_credit: (P(3).selling_price * 8 + P(5).selling_price * 2) - Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), status: "forwarded", manager_name: uname(pickUser(managers, 0)) },
+      { id: "dr-1", agent_id: pickUser(agents, 0).id, agent_name: uname(pickUser(agents, 0)), report_date: D(1), summary: `Covered Addis Mini Mart and Merkato Supermarket. ${P(0).name} and ${P(4).name} moving fast.`, sales_count: 2, total_cash: 94500, total_credit: 94500, status: "approved", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, manager_name: uname(pickUser(managers, 0)), approved_date: D(1) },
+      { id: "dr-2", agent_id: pickUser(agents, 1).id, agent_name: uname(pickUser(agents, 1)), report_date: D(0), summary: `${P(1).name} transfer sale confirmed; ${P(2).name} sale pending confirmation.`, sales_count: 2, total_cash: 0, total_credit: 0, status: "submitted", dispatch_id: DCH(1).id, dispatch_code: DCH(1).code },
+      { id: "dr-3", agent_id: pickUser(agents, 2).id, agent_name: uname(pickUser(agents, 2)), report_date: D(0), summary: `${P(5).name} pack sale via transfer; ${P(3).name} combo pending.`, sales_count: 2, total_cash: Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), total_credit: (P(3).selling_price * 8 + P(5).selling_price * 2) - Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), status: "forwarded", dispatch_id: DCH(2).id, dispatch_code: DCH(2).code, manager_name: uname(pickUser(managers, 0)) },
     ],
     Dispatch: dispatches,
+    DispatchItem: dispatchItems,
   };
 }

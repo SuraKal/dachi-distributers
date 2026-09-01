@@ -62,6 +62,7 @@ export default function Sales() {
     seller_name: isAgent ? myName : "",
     client_id: "",
     dispatch_id: "",
+    dispatch_code: "",
     date: today(),
     cash_amount: 0,
     credit_amount: 0,
@@ -116,11 +117,7 @@ export default function Sales() {
     setAgents(us.filter((u) => u.role === "sales_agent"));
     setDispatches(
       isAgent
-        ? dis.filter(
-            (x) =>
-              x.to_user_id === user.id ||
-              (x.agent_ids || "").split(",").includes(user.id),
-          )
+        ? dis.filter((x) => (x.agent_ids || "").split(",").includes(user.id))
         : dis,
     );
     setLoading(false);
@@ -185,6 +182,7 @@ export default function Sales() {
       const sale = await base44.entities.Sale.create({
         code: genCode("SAL"),
         dispatch_id: form.dispatch_id || "",
+        dispatch_code: form.dispatch_code || "",
         seller_type: form.seller_type,
         seller_name: isAgent ? myName : form.seller_name,
         client_id: form.client_id,
@@ -238,6 +236,7 @@ export default function Sales() {
         seller_name: isAgent ? myName : "",
         client_id: "",
         dispatch_id: "",
+        dispatch_code: "",
         date: today(),
         cash_amount: 0,
         credit_amount: 0,
@@ -374,7 +373,8 @@ export default function Sales() {
                   <TableCell>{r.date}</TableCell>
                   <TableCell className="font-medium">{r.client_name}</TableCell>
                   <TableCell className="font-mono text-xs">
-                    {dispatches.find((x) => x.id === r.dispatch_id)?.code ||
+                    {r.dispatch_code ||
+                      dispatches.find((x) => x.id === r.dispatch_id)?.code ||
                       "—"}
                   </TableCell>
                   <TableCell>{r.product_name || "—"}</TableCell>
@@ -541,9 +541,16 @@ export default function Sales() {
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                 value={form.dispatch_id}
-                onChange={(e) =>
-                  setForm({ ...form, dispatch_id: e.target.value })
-                }
+                onChange={(e) => {
+                  const x = dispatches.find(
+                    (d) => d.id === e.target.value,
+                  );
+                  setForm({
+                    ...form,
+                    dispatch_id: e.target.value,
+                    dispatch_code: x?.code || "",
+                  });
+                }}
               >
                 <option value="">No dispatch</option>
                 {dispatches.map((x) => (

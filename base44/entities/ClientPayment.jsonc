@@ -2,6 +2,15 @@
   "name": "ClientPayment",
   "type": "object",
   "properties": {
+    "dispatch_id": {
+      "type": "string",
+      "title": "Dispatch",
+    },
+    "dispatch_code": {
+      "type": "string",
+      "title": "Dispatch Code",
+      "description": "Links back to the unique dispatch code (source of truth).",
+    },
     "client_id": {
       "type": "string",
       "title": "Client",

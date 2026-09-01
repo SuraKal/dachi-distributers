@@ -47,7 +47,13 @@ export default function DailyReports() {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ report_date: today(), summary: "" });
+  const [form, setForm] = useState({
+    report_date: today(),
+    summary: "",
+    dispatch_id: "",
+    dispatch_code: "",
+  });
+  const [dispatches, setDispatches] = useState([]);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -67,7 +73,10 @@ export default function DailyReports() {
 
   const load = async () => {
     try {
-      const all = await base44.entities.DailyReport.list("-report_date", 200);
+      const [all, dis] = await Promise.all([
+        base44.entities.DailyReport.list("-report_date", 200),
+        base44.entities.Dispatch.list("-created_date", 200).catch(() => []),
+      ]);
       let visible = all;
       if (role === "sales_agent") {
         const me = user?.full_name || user?.phone;
@@ -76,6 +85,7 @@ export default function DailyReports() {
         );
       }
       setReports(visible);
+      setDispatches(dis);
     } finally {
       setLoading(false);
     }
@@ -108,11 +118,13 @@ export default function DailyReports() {
         sales_count: daySales.length,
         total_cash,
         total_credit,
+        dispatch_id: form.dispatch_id || "",
+        dispatch_code: form.dispatch_code || "",
         status: "submitted",
       });
       toast({ title: "Daily report submitted" });
       setOpen(false);
-      setForm({ report_date: today(), summary: "" });
+      setForm({ report_date: today(), summary: "", dispatch_id: "", dispatch_code: "" });
       load();
     } catch (e) {
       toast({
@@ -198,6 +210,30 @@ export default function DailyReports() {
                         setForm({ ...form, report_date: e.target.value })
                       }
                     />
+                  </div>
+                  <div>
+                    <Label>Dispatch (optional)</Label>
+                    <select
+                      className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
+                      value={form.dispatch_id}
+                      onChange={(e) => {
+                        const x = dispatches.find(
+                          (d) => d.id === e.target.value,
+                        );
+                        setForm({
+                          ...form,
+                          dispatch_id: e.target.value,
+                          dispatch_code: x?.code || "",
+                        });
+                      }}
+                    >
+                      <option value="">No dispatch</option>
+                      {dispatches.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.code} — {x.manager_name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div>
                     <Label>Summary of the day's work</Label>

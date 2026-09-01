@@ -239,6 +239,7 @@ const knownEntities = [
   "StockTransfer",
   "GroupTransfer",
   "Dispatch",
+  "DispatchItem",
   "Return",
   "Dispute",
   "DailyReport",

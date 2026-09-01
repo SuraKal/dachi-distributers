@@ -32,6 +32,7 @@ module.exports = async function seed(base44) {
     "Dispute",
     "DailyReport",
     "Dispatch",
+    "DispatchItem",
   ];
   for (const name of entitiesToClear) {
     try {
@@ -133,100 +134,134 @@ module.exports = async function seed(base44) {
   ]);
   const P = (i) => products[i];
 
-  // --- dispatches (admin/manager distribute stock to managers/agents) ---
+  // --- dispatches (admin/store manager distribute stock to a sales team) ---
   const unitOf = (p) =>
     `${p.unit_size && p.unit_size !== 1 ? p.unit_size + " " : ""}${p.unit_type || "piece"}`;
   const grpAgents = agents.length >= 2 ? agents.slice(0, 2) : users.slice(0, 2);
   const grpAgentIds = grpAgents.map((a) => a.id).join(",");
   const grpAgentNames = grpAgents.map(uname).join(", ");
-  const dispatches = await base44.entities.Dispatch.bulkCreate([
+  const storeManagers = users.filter((u) => u.role === "store_manager");
+  const storePick = storeManagers.length
+    ? pickUser(storeManagers, 0)
+    : pickUser(admins, 0);
+  const dispatchSeed = [
     {
       code: "DCH-0001",
-      from_user_id: (pickUser(admins, 0) || {}).id || "",
-      from_name: uname(pickUser(admins, 0)),
+      from: pickUser(admins, 0),
       from_type: "admin",
-      to_user_id: (pickUser(agents, 0) || {}).id || "",
-      to_name: uname(pickUser(agents, 0)),
-      to_type: "sales_agent",
-      is_group: false,
-      product_id: P(0).id,
-      product_name: P(0).name,
-      unit: unitOf(P(0)),
-      quantity: 80,
+      manager: managers[0],
+      agentList: grpAgents,
+      items: [{ p: P(0), qty: 80 }, { p: P(1), qty: 60 }],
       payment_method: "cash",
-      cash_amount: 960000,
-      credit_amount: 0,
-      status: "accepted",
-      note: "Rice for northern route",
       date: D(16),
+      status: "accepted",
+      note: "Rice & oil for northern route",
     },
     {
       code: "DCH-0002",
-      from_user_id: (pickUser(admins, 0) || {}).id || "",
-      from_name: uname(pickUser(admins, 0)),
-      from_type: "admin",
-      to_user_id: (pickUser(managers, 0) || {}).id || "",
-      to_name: uname(pickUser(managers, 0)),
-      to_type: "sales_manager",
-      is_group: false,
-      product_id: P(1).id,
-      product_name: P(1).name,
-      unit: unitOf(P(1)),
-      quantity: 60,
+      from: storePick,
+      from_type: storePick ? "store_manager" : "admin",
+      manager: managers[0],
+      agentList: agents.length ? [agents[2]] : grpAgents,
+      items: [
+        { p: P(2), qty: 100 },
+        { p: P(4), qty: 60 },
+      ],
       payment_method: "credit",
-      cash_amount: 0,
-      credit_amount: 480000,
-      status: "accepted",
-      note: "Oil on credit to manager",
       date: D(14),
+      status: "accepted",
+      note: "Sugar & water campaign on credit",
     },
     {
       code: "DCH-0003",
-      from_user_id: (pickUser(admins, 0) || {}).id || "",
-      from_name: uname(pickUser(admins, 0)),
+      from: pickUser(admins, 0),
       from_type: "admin",
-      to_user_id: "",
-      to_name: "Group",
-      to_type: "sales_agent",
-      is_group: true,
-      agent_ids: grpAgentIds,
-      agent_names: grpAgentNames,
-      product_id: P(4).id,
-      product_name: P(4).name,
-      unit: unitOf(P(4)),
-      quantity: 100,
+      manager: managers[0],
+      agentList: grpAgents,
+      items: [{ p: P(4), qty: 100 }],
       payment_method: "transfer",
-      cash_amount: 0,
-      credit_amount: 0,
       transfer_reference: "TXN-DCH-3301",
       proof_url:
         "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a52bd0c20_generated_image.png",
+      date: D(10),
       status: "pending",
       note: "Group water campaign",
-      date: D(10),
     },
     {
       code: "DCH-0004",
-      from_user_id: (pickUser(managers, 0) || {}).id || "",
-      from_name: uname(pickUser(managers, 0)),
-      from_type: "sales_manager",
-      to_user_id: (pickUser(agents, 1) || {}).id || "",
-      to_name: uname(pickUser(agents, 1)),
-      to_type: "sales_agent",
-      is_group: false,
-      product_id: P(2).id,
-      product_name: P(2).name,
-      unit: unitOf(P(2)),
-      quantity: 40,
+      from: storePick,
+      from_type: storePick ? "store_manager" : "admin",
+      manager: managers[0],
+      agentList: agents.length ? [agents[1]] : grpAgents,
+      items: [{ p: P(2), qty: 40 }],
       payment_method: "split",
-      cash_amount: 100000,
-      credit_amount: 100000,
+      date: D(8),
       status: "completed",
       note: "Sugar dispatch",
-      date: D(8),
     },
-  ]);
+  ];
+  const dispatches = await base44.entities.Dispatch.bulkCreate(
+    dispatchSeed.map((s) => {
+      const totalQty = s.items.reduce((a, it) => a + it.qty, 0);
+      const totalValue = s.items.reduce(
+        (a, it) => a + it.qty * it.p.selling_price,
+        0,
+      );
+      const credit =
+        s.payment_method === "credit"
+          ? totalValue
+          : s.payment_method === "split"
+            ? Math.round(totalValue / 2)
+            : 0;
+      const cash =
+        s.payment_method === "cash"
+          ? totalValue
+          : s.payment_method === "split"
+            ? totalValue - credit
+            : 0;
+      return {
+        code: s.code,
+        from_user_id: (s.from || {}).id || "",
+        from_name: uname(s.from),
+        from_type: s.from_type,
+        manager_id: (s.manager || {}).id || "",
+        manager_name: uname(s.manager),
+        manager_type: "sales_manager",
+        agent_ids: s.agentList.map((a) => a.id).join(","),
+        agent_names: s.agentList.map(uname).join(", "),
+        product_count: s.items.length,
+        product_name:
+          s.items.length === 1 ? s.items[0].p.name : `${s.items.length} products`,
+        unit:
+          s.items.length === 1 ? unitOf(s.items[0].p) : "mixed",
+        quantity: totalQty,
+        payment_method: s.payment_method,
+        cash_amount: cash,
+        credit_amount: credit,
+        transfer_reference: s.transfer_reference || "",
+        proof_url: s.proof_url || "",
+        status: s.status,
+        note: s.note,
+        date: s.date,
+      };
+    }),
+  );
   const DCH = (i) => dispatches[i];
+
+  const dispatchItems = [];
+  dispatchSeed.forEach((s, i) =>
+    s.items.forEach((it, j) => {
+      dispatchItems.push({
+        dispatch_id: dispatches[i].id,
+        dispatch_code: dispatches[i].code,
+        product_id: it.p.id,
+        product_name: it.p.name,
+        unit: unitOf(it.p),
+        quantity: it.qty,
+      });
+    }),
+  );
+  await base44.entities.DispatchItem.bulkCreate(dispatchItems);
 
   // --- clients ---
   const clients = await base44.entities.Client.bulkCreate([
@@ -734,6 +769,10 @@ module.exports = async function seed(base44) {
       code: s.code,
       dispatch_id:
         [DCH(0).id, DCH(1).id, DCH(3).id, "", "", "", DCH(1).id, ""][i] || "",
+      dispatch_code:
+        [DCH(0).code, DCH(1).code, DCH(3).code, "", "", "", DCH(1).code, ""][
+          i
+        ] || "",
       seller_id: (s.seller || {}).id || "",
       seller_name: uname(s.seller),
       seller_type: "agent",
@@ -834,6 +873,7 @@ module.exports = async function seed(base44) {
   await base44.entities.GroupTransfer.bulkCreate([
     {
       dispatch_id: DCH(2).id,
+      dispatch_code: DCH(2).code,
       manager_id: (pickUser(admins, 0) || {}).id || "",
       manager_name: uname(pickUser(admins, 0)),
       product_id: P(4).id,
@@ -862,6 +902,7 @@ module.exports = async function seed(base44) {
   await base44.entities.Return.bulkCreate([
     {
       dispatch_id: DCH(0).id,
+      dispatch_code: DCH(0).code,
       from_user_id: (pickUser(agents, 0) || {}).id || "",
       from_name: uname(pickUser(agents, 0)),
       from_type: "sales_agent",
@@ -876,6 +917,7 @@ module.exports = async function seed(base44) {
     },
     {
       dispatch_id: DCH(3).id,
+      dispatch_code: DCH(3).code,
       from_user_id: (pickUser(agents, 1) || {}).id || "",
       from_name: uname(pickUser(agents, 1)),
       from_type: "sales_agent",
@@ -911,6 +953,8 @@ module.exports = async function seed(base44) {
       amount: 100000,
       method: "cash",
       status: "confirmed",
+      dispatch_id: DCH(0).id,
+      dispatch_code: DCH(0).code,
       date: D(11),
     },
     {
@@ -921,6 +965,8 @@ module.exports = async function seed(base44) {
       proof_url:
         "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/a8143692a_generated_image.png",
       status: "confirmed",
+      dispatch_id: DCH(1).id,
+      dispatch_code: DCH(1).code,
       date: D(6),
     },
     {
@@ -931,6 +977,8 @@ module.exports = async function seed(base44) {
       proof_url:
         "https://media.base44.com/images/public/6a914d3f9779f9760f9354d5/62c6780e0_generated_image.png",
       status: "pending",
+      dispatch_id: DCH(3).id,
+      dispatch_code: DCH(3).code,
       date: D(1),
     },
     {
@@ -939,6 +987,8 @@ module.exports = async function seed(base44) {
       amount: 20000,
       method: "cash",
       status: "confirmed",
+      dispatch_id: DCH(2).id,
+      dispatch_code: DCH(2).code,
       date: D(0),
     },
   ]);
@@ -948,6 +998,7 @@ module.exports = async function seed(base44) {
     {
       code: "DSP-0001",
       dispatch_id: DCH(2).id,
+      dispatch_code: DCH(2).code,
       sale_id: createdSales[2].id,
       client_id: C(3).id,
       client_name: C(3).name,
@@ -958,6 +1009,7 @@ module.exports = async function seed(base44) {
     {
       code: "DSP-0002",
       dispatch_id: DCH(0).id,
+      dispatch_code: DCH(0).code,
       sale_id: createdSales[4].id,
       client_id: C(4).id,
       client_name: C(4).name,
@@ -989,6 +1041,8 @@ module.exports = async function seed(base44) {
       total_cash: 100000,
       total_credit: 51000,
       status: "approved",
+      dispatch_id: DCH(0).id,
+      dispatch_code: DCH(0).code,
       manager_name: uname(pickUser(managers, 0)),
       approved_date: D(1),
     },
@@ -1001,6 +1055,8 @@ module.exports = async function seed(base44) {
       total_cash: 0,
       total_credit: 0,
       status: "submitted",
+      dispatch_id: DCH(1).id,
+      dispatch_code: DCH(1).code,
     },
     {
       agent_id: (pickUser(agents, 2) || {}).id || "",
@@ -1011,6 +1067,8 @@ module.exports = async function seed(base44) {
       total_cash: 30000,
       total_credit: 36000,
       status: "forwarded",
+      dispatch_id: DCH(2).id,
+      dispatch_code: DCH(2).code,
       manager_name: uname(pickUser(managers, 0)),
     },
   ]);

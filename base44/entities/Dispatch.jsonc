@@ -5,61 +5,62 @@
     "code": {
       "type": "string",
       "title": "Dispatch Code",
+      "description": "Unique code. Source of truth that sales, returns, disputes, reports, group movements and payments link to.",
     },
     "from_user_id": {
       "type": "string",
-      "title": "From User",
+      "title": "Created By (user)",
     },
     "from_name": {
       "type": "string",
-      "title": "From Name",
+      "title": "Created By",
     },
     "from_type": {
       "type": "string",
-      "title": "From Type",
-      "enum": ["admin", "sales_manager"],
+      "title": "Created By Role",
+      "enum": ["admin", "store_manager"],
+      "default": "admin",
     },
-    "to_user_id": {
+    "manager_id": {
       "type": "string",
-      "title": "To User",
+      "title": "Sales Manager",
     },
-    "to_name": {
+    "manager_name": {
       "type": "string",
-      "title": "To Name",
+      "title": "Sales Manager Name",
     },
-    "to_type": {
+    "manager_type": {
       "type": "string",
-      "title": "To Type",
-      "enum": ["sales_manager", "sales_agent"],
-    },
-    "is_group": {
-      "type": "boolean",
-      "title": "Group Dispatch",
-      "default": false,
+      "title": "Sales Manager Type",
+      "enum": ["sales_manager"],
+      "default": "sales_manager",
     },
     "agent_ids": {
       "type": "string",
-      "title": "Agent IDs",
+      "title": "Sales Agent IDs (comma-separated)",
     },
     "agent_names": {
       "type": "string",
-      "title": "Agent Names",
+      "title": "Sales Agent Names",
     },
-    "product_id": {
-      "type": "string",
-      "title": "Product",
+    "product_count": {
+      "type": "number",
+      "title": "Product Lines",
+      "default": 0,
     },
     "product_name": {
       "type": "string",
-      "title": "Product Name",
+      "title": "Products Summary",
+      "description": "Aggregate summary of dispatched products (e.g. count or first product).",
     },
     "unit": {
       "type": "string",
-      "title": "Unit",
+      "title": "Unit Summary",
     },
     "quantity": {
       "type": "number",
-      "title": "Quantity",
+      "title": "Total Quantity",
+      "default": 0,
     },
     "payment_method": {
       "type": "string",
@@ -101,5 +102,5 @@
       "title": "Date",
     },
   },
-  "required": ["product_id", "quantity", "date"],
+  "required": ["manager_id", "date"],
 }
