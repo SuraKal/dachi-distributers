@@ -99,7 +99,7 @@ export default function Disputes() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">Disputes</h1>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Open Dispute
@@ -114,7 +114,7 @@ export default function Disputes() {
         />
       </div>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>

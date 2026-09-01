@@ -117,7 +117,7 @@ export default function GroupTransfers() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">
           Group Movements
         </h1>
@@ -130,7 +130,7 @@ export default function GroupTransfers() {
         together as a team.
       </p>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>

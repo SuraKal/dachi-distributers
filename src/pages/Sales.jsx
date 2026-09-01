@@ -232,14 +232,14 @@ export default function Sales() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">Sales</h1>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Record Sale
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -466,7 +466,7 @@ export default function Sales() {
                     key={i}
                     className="grid grid-cols-12 gap-2 items-end rounded-lg border p-2"
                   >
-                    <div className="col-span-6 grid gap-1">
+                    <div className="col-span-12 md:col-span-6 grid gap-1">
                       <Label className="text-xs">Product</Label>
                       <select
                         className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
@@ -481,7 +481,7 @@ export default function Sales() {
                         ))}
                       </select>
                     </div>
-                    <div className="col-span-2 grid gap-1">
+                    <div className="col-span-4 md:col-span-2 grid gap-1">
                       <Label className="text-xs">Qty</Label>
                       <Input
                         type="number"
@@ -491,7 +491,7 @@ export default function Sales() {
                         }
                       />
                     </div>
-                    <div className="col-span-3 grid gap-1">
+                    <div className="col-span-4 md:col-span-3 grid gap-1">
                       <Label className="text-xs">Unit Price</Label>
                       <Input
                         type="number"
@@ -501,7 +501,7 @@ export default function Sales() {
                         }
                       />
                     </div>
-                    <div className="col-span-1">
+                    <div className="col-span-4 md:col-span-1">
                       <button
                         onClick={() => removeItem(i)}
                         className="rounded p-2 hover:bg-accent text-destructive"
@@ -518,7 +518,7 @@ export default function Sales() {
               <p className="text-sm font-medium mb-3">
                 Payment Split (total for this sale)
               </p>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid gap-3 sm:grid-cols-3">
                 <div className="grid gap-1.5">
                   <Label className="text-xs">Cash</Label>
                   <Input
@@ -590,15 +590,16 @@ export default function Sales() {
               Sale Items — {viewSale?.client_name} ({viewSale?.date})
             </DialogTitle>
           </DialogHeader>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>Qty</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Total</TableHead>
-              </TableRow>
-            </TableHeader>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead>Qty</TableHead>
+                  <TableHead>Price</TableHead>
+                  <TableHead>Total</TableHead>
+                </TableRow>
+              </TableHeader>
             <TableBody>
               {viewItems.length === 0 ? (
                 <TableRow>
@@ -630,7 +631,8 @@ export default function Sales() {
                 ))
               )}
             </TableBody>
-          </Table>
+            </Table>
+          </div>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Close</Button>

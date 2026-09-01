@@ -186,14 +186,14 @@ export default function Products() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
         <Button onClick={openAdd} className="gap-2">
           <Plus className="h-4 w-4" /> Add Product
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -306,7 +306,7 @@ export default function Products() {
                 onChange={(e) => setForm({ ...form, sku: e.target.value })}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>Unit Type</Label>
                 <select
@@ -335,7 +335,7 @@ export default function Products() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>Selling Price</Label>
                 <Input
@@ -468,7 +468,7 @@ export default function Products() {
           <DialogHeader>
             <DialogTitle>Stock History — {histProduct?.name}</DialogTitle>
           </DialogHeader>
-          <div className="max-h-[60vh] overflow-y-auto">
+          <div className="max-h-[60vh] overflow-y-auto overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>

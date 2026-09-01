@@ -123,7 +123,7 @@ export default function GoodsReceipts() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">
           Goods Receipts
         </h1>
@@ -132,7 +132,7 @@ export default function GoodsReceipts() {
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -245,7 +245,7 @@ export default function GoodsReceipts() {
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>Quantity</Label>
                 <Input
@@ -269,7 +269,7 @@ export default function GoodsReceipts() {
             </div>
             <div className="rounded-lg border p-3 bg-muted/40">
               <p className="text-sm font-medium mb-3">Payment Split</p>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid gap-3 sm:grid-cols-3">
                 <div className="grid gap-1.5">
                   <Label className="text-xs">Cash</Label>
                   <Input

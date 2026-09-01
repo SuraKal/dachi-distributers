@@ -122,14 +122,14 @@ export default function Returns() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">Returns</h1>
         <Button onClick={() => setOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Record Return
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -197,7 +197,7 @@ export default function Returns() {
             <DialogTitle>Record Return</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>From User</Label>
                 <select
@@ -233,7 +233,7 @@ export default function Returns() {
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>To User</Label>
                 <select

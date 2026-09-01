@@ -255,7 +255,7 @@ export default function Dispatch() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             Dispatch Management
@@ -272,7 +272,7 @@ export default function Dispatch() {
         )}
       </div>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -422,7 +422,7 @@ export default function Dispatch() {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label>Recipient</Label>
                   <select
@@ -480,7 +480,7 @@ export default function Dispatch() {
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>Quantity</Label>
                 <Input
@@ -508,7 +508,7 @@ export default function Dispatch() {
               </div>
             </div>
             {form.payment_method !== "transfer" && (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label>Cash Amount</Label>
                   <Input

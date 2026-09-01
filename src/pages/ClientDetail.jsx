@@ -127,7 +127,7 @@ export default function ClientDetail() {
       </div>
 
       <h2 className="text-lg font-semibold mb-2">Sales History</h2>
-      <div className="rounded-xl border bg-card mb-6">
+      <div className="rounded-xl border bg-card mb-6 overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -168,7 +168,7 @@ export default function ClientDetail() {
       </div>
 
       <h2 className="text-lg font-semibold mb-2">Payments</h2>
-      <div className="rounded-xl border bg-card mb-6">
+      <div className="rounded-xl border bg-card mb-6 overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -203,7 +203,7 @@ export default function ClientDetail() {
       </div>
 
       <h2 className="text-lg font-semibold mb-2">Disputes</h2>
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>

@@ -118,7 +118,7 @@ export default function StockTransfers() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">
           Stock Transfers
         </h1>
@@ -127,7 +127,7 @@ export default function StockTransfers() {
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -213,7 +213,7 @@ export default function StockTransfers() {
             <DialogTitle>Transfer Stock</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>From Name</Label>
                 <Input
@@ -241,7 +241,7 @@ export default function StockTransfers() {
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>To Name</Label>
                 <Input
@@ -285,7 +285,7 @@ export default function StockTransfers() {
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>Quantity</Label>
                 <Input
@@ -313,7 +313,7 @@ export default function StockTransfers() {
               </div>
             </div>
             {form.payment_method !== "transfer" && (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label>Cash Amount</Label>
                   <Input
