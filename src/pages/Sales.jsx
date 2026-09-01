@@ -50,6 +50,7 @@ export default function Sales() {
   const [clients, setClients] = useState([]);
   const [products, setProducts] = useState([]);
   const [distributors, setDistributors] = useState([]);
+  const [agents, setAgents] = useState([]);
   const [dispatches, setDispatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -57,7 +58,7 @@ export default function Sales() {
   const [viewSale, setViewSale] = useState(null);
   const [viewItems, setViewItems] = useState([]);
   const [form, setForm] = useState({
-    seller_type: "agent",
+    seller_type: isAgent ? "agent" : "",
     seller_name: isAgent ? myName : "",
     client_id: "",
     dispatch_id: "",
@@ -100,17 +101,19 @@ export default function Sales() {
 
   const load = async () => {
     setLoading(true);
-    const [s, c, p, d, dis] = await Promise.all([
+    const [s, c, p, d, dis, us] = await Promise.all([
       base44.entities.Sale.list("-created_date", 200),
       base44.entities.Client.list(),
       base44.entities.Product.list(),
       base44.entities.IndividualDistributor.list(),
       base44.entities.Dispatch.list("-created_date", 200),
+      base44.entities.User.list(),
     ]);
     setRows(isAgent ? s.filter((r) => r.seller_name === myName) : s);
     setClients(c);
     setProducts(p);
     setDistributors(d);
+    setAgents(us.filter((u) => u.role === "sales_agent"));
     setDispatches(
       isAgent
         ? dis.filter(
@@ -231,7 +234,7 @@ export default function Sales() {
       }
       setOpen(false);
       setForm({
-        seller_type: "agent",
+        seller_type: isAgent ? "agent" : "",
         seller_name: isAgent ? myName : "",
         client_id: "",
         dispatch_id: "",
@@ -455,7 +458,7 @@ export default function Sales() {
             {!isAgent && (
               <>
                 <div className="grid gap-1.5">
-                  <Label>Seller Type</Label>
+                  <Label>Seller (optional)</Label>
                   <select
                     className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                     value={form.seller_type}
@@ -467,13 +470,33 @@ export default function Sales() {
                       })
                     }
                   >
+                    <option value="">None — unassigned</option>
                     <option value="agent">Sales Agent</option>
                     <option value="individual_distributor">
                       Individual Distributor
                     </option>
                   </select>
                 </div>
-                {form.seller_type === "individual_distributor" ? (
+                {form.seller_type === "agent" && (
+                  <div className="grid gap-1.5">
+                    <Label>Sales Agent</Label>
+                    <select
+                      className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                      value={form.seller_name}
+                      onChange={(e) =>
+                        setForm({ ...form, seller_name: e.target.value })
+                      }
+                    >
+                      <option value="">Select agent</option>
+                      {agents.map((a) => (
+                        <option key={a.id} value={a.full_name || a.phone}>
+                          {a.full_name || a.phone}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {form.seller_type === "individual_distributor" && (
                   <div className="grid gap-1.5">
                     <Label>Individual Distributor</Label>
                     <select
@@ -490,17 +513,6 @@ export default function Sales() {
                         </option>
                       ))}
                     </select>
-                  </div>
-                ) : (
-                  <div className="grid gap-1.5">
-                    <Label>Seller Name</Label>
-                    <Input
-                      value={form.seller_name}
-                      onChange={(e) =>
-                        setForm({ ...form, seller_name: e.target.value })
-                      }
-                      placeholder="Agent name"
-                    />
                   </div>
                 )}
               </>

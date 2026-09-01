@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Check } from "lucide-react";
+import { Plus, Check, ExternalLink, Download } from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
@@ -45,15 +45,17 @@ export default function ClientPayments() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [methodFilter, setMethodFilter] = useState("");
+  const [clientFilter, setClientFilter] = useState("");
   const filtered = useMemo(
     () =>
       rows.filter((r) =>
         matchesQuery(r, ["client_name", "method", "status", "date"], query, {
           status: statusFilter,
           method: methodFilter,
+          client_id: clientFilter,
         }),
       ),
-    [rows, query, statusFilter, methodFilter],
+    [rows, query, statusFilter, methodFilter, clientFilter],
   );
   const { pageItems, Pag } = usePagination(filtered);
 
@@ -155,6 +157,12 @@ export default function ClientPayments() {
             { value: "transfer", label: "Transfer" },
           ]}
         />
+        <FilterSelect
+          label="Client"
+          value={clientFilter}
+          onChange={setClientFilter}
+          options={clients.map((c) => ({ value: c.id, label: c.name }))}
+        />
       </div>
 
       <div className="rounded-xl border bg-card">
@@ -166,6 +174,7 @@ export default function ClientPayments() {
               <TableHead>Amount</TableHead>
               <TableHead>Method</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Proof</TableHead>
               <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
@@ -173,7 +182,7 @@ export default function ClientPayments() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -182,7 +191,7 @@ export default function ClientPayments() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="text-center text-muted-foreground py-8"
                 >
                   No payments recorded.
@@ -191,7 +200,7 @@ export default function ClientPayments() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -210,6 +219,43 @@ export default function ClientPayments() {
                     >
                       {r.status}
                     </span>
+                  </TableCell>
+                  <TableCell>
+                    {r.proof_url ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          asChild
+                        >
+                          <a
+                            href={r.proof_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="View proof"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          asChild
+                        >
+                          <a
+                            href={r.proof_url}
+                            download
+                            title="Download proof"
+                          >
+                            <Download className="h-4 w-4" />
+                          </a>
+                        </Button>
+                      </div>
+                    ) : (
+                      "—"
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     {r.status === "pending" && (

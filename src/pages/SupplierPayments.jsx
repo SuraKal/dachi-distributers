@@ -52,6 +52,7 @@ export default function SupplierPayments() {
   });
   const [query, setQuery] = useState("");
   const [methodFilter, setMethodFilter] = useState("");
+  const [supplierFilter, setSupplierFilter] = useState("");
   const filtered = useMemo(
     () =>
       rows.filter((r) =>
@@ -59,10 +60,10 @@ export default function SupplierPayments() {
           r,
           ["supplier_name", "method", "reference_number", "note", "date"],
           query,
-          { method: methodFilter },
+          { method: methodFilter, supplier_id: supplierFilter },
         ),
       ),
-    [rows, query, methodFilter],
+    [rows, query, methodFilter, supplierFilter],
   );
   const { pageItems, Pag } = usePagination(filtered);
 
@@ -175,6 +176,12 @@ export default function SupplierPayments() {
             { value: "cash", label: "Cash" },
             { value: "transfer", label: "Transfer" },
           ]}
+        />
+        <FilterSelect
+          label="Supplier"
+          value={supplierFilter}
+          onChange={setSupplierFilter}
+          options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
         />
       </div>
 
