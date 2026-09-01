@@ -11,6 +11,9 @@ export default function AuthLayout({
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-10">
+          <span className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+            Michot Distributor
+          </span>
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary mb-4">
             <Icon
               className="w-7 h-7 text-primary-foreground"

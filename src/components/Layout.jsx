@@ -236,7 +236,7 @@ function DesktopSidebar({ user, location, onLogout }) {
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Boxes className="h-5 w-5" />
         </div>
-        <span className="text-base font-semibold tracking-tight">Distributor</span>
+        <span className="text-base font-semibold tracking-tight">Michot Distributor</span>
       </div>
       <nav className="flex-1 overflow-y-auto py-4 px-3">
         {filteredItems.map((item) => {
@@ -294,7 +294,7 @@ export default function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="hidden lg:flex lg:sticky lg:top-0 z-10 h-16 items-center justify-between border-b bg-card px-8">
           <div className="text-sm text-muted-foreground">
-            Distributor Internal System
+            Michot Distributor Internal System
           </div>
           <div className="flex items-center gap-4">
             <span className="truncate text-xs text-muted-foreground max-w-[200px]">
