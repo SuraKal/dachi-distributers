@@ -1,0 +1,54 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Title",
+    },
+    "message": {
+      "type": "string",
+      "title": "Message",
+    },
+    "type": {
+      "type": "string",
+      "title": "Type",
+      "enum": [
+        "dispatch_missing",
+        "return_recorded",
+        "dispatch_validated",
+        "dispatch_closed",
+        "system",
+      ],
+      "default": "system",
+    },
+    "user_id": {
+      "type": "string",
+      "title": "Recipient (user)",
+      "description": "User the notification belongs to (store managers get product validation alerts).",
+    },
+    "user_name": {
+      "type": "string",
+      "title": "Recipient Name",
+    },
+    "dispatch_id": {
+      "type": "string",
+      "title": "Dispatch",
+    },
+    "dispatch_code": {
+      "type": "string",
+      "title": "Dispatch Code",
+    },
+    "is_read": {
+      "type": "boolean",
+      "title": "Read",
+      "default": false,
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date",
+    },
+  },
+  "required": ["message", "user_id", "date"],
+}

@@ -23,7 +23,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
-import { Plus, Eye, Check, X, CheckCircle2, Trash2 } from "lucide-react";
+import {
+  Plus,
+  Eye,
+  Check,
+  X,
+  CheckCircle2,
+  Trash2,
+  Lock,
+  LockOpen,
+} from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
@@ -44,6 +53,8 @@ const statusColor = {
 };
 
 const emptyForm = () => ({
+  type: "in_house",
+  distributor_id: "",
   manager_id: "",
   selected: [],
   items: [],
@@ -65,6 +76,7 @@ export default function Dispatch() {
   const [rows, setRows] = useState([]);
   const [products, setProducts] = useState([]);
   const [users, setUsers] = useState([]);
+  const [distributors, setDistributors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -72,6 +84,7 @@ export default function Dispatch() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [methodFilter, setMethodFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
   const navigate = useNavigate();
 
   const filtered = useMemo(() => {
@@ -82,14 +95,20 @@ export default function Dispatch() {
           "code",
           "from_name",
           "manager_name",
+          "distributor_name",
           "agent_names",
           "product_name",
           "payment_method",
           "status",
+          "type",
           "note",
         ],
         query,
-        { status: statusFilter, payment_method: methodFilter },
+        {
+          status: statusFilter,
+          payment_method: methodFilter,
+          type: typeFilter,
+        },
       ),
     );
     // Filtering by payment amount mirrors the goods-receipts pattern.
@@ -98,16 +117,17 @@ export default function Dispatch() {
     if (methodFilter === "credit")
       list = list.filter((r) => (r.credit_amount || 0) > 0);
     return list;
-  }, [rows, query, statusFilter, methodFilter]);
+  }, [rows, query, statusFilter, methodFilter, typeFilter]);
   const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
     try {
-      const [d, p, u] = await Promise.all([
+      const [d, p, u, dist] = await Promise.all([
         base44.entities.Dispatch.list("-created_date", 200),
         base44.entities.Product.list(),
         base44.entities.User.list().catch(() => []),
+        base44.entities.IndividualDistributor.list(),
       ]);
       let list = d;
       if (role === "sales_agent")
@@ -121,6 +141,7 @@ export default function Dispatch() {
       setRows(list);
       setProducts(p);
       setUsers(u);
+      setDistributors(dist);
     } finally {
       setLoading(false);
     }
@@ -157,13 +178,26 @@ export default function Dispatch() {
     `${p.unit_size && p.unit_size !== 1 ? p.unit_size + " " : ""}${p.unit_type || "piece"}`;
 
   const save = async () => {
-    if (!form.manager_id) {
-      toast({ title: "Select a sales manager", variant: "destructive" });
-      return;
-    }
-    if (!form.selected.length) {
-      toast({ title: "Select at least one sales agent", variant: "destructive" });
-      return;
+    if (form.type === "in_house") {
+      if (!form.manager_id) {
+        toast({ title: "Select a sales manager", variant: "destructive" });
+        return;
+      }
+      if (!form.selected.length) {
+        toast({
+          title: "Select at least one sales agent",
+          variant: "destructive",
+        });
+        return;
+      }
+    } else {
+      if (!form.distributor_id) {
+        toast({
+          title: "Select an individual distributor",
+          variant: "destructive",
+        });
+        return;
+      }
     }
     const validItems = form.items.filter(
       (it) => it.product_id && Number(it.quantity) > 0,
@@ -172,14 +206,22 @@ export default function Dispatch() {
       toast({ title: "Add at least one product line", variant: "destructive" });
       return;
     }
-    if (form.payment_method === "transfer" && !form.transfer_reference) {
+    if (
+      form.type === "individual" &&
+      form.payment_method === "transfer" &&
+      !form.transfer_reference
+    ) {
       toast({
         title: "Transfer requires a transaction number",
         variant: "destructive",
       });
       return;
     }
-    if (form.payment_method === "transfer" && !form.proof_url) {
+    if (
+      form.type === "individual" &&
+      form.payment_method === "transfer" &&
+      !form.proof_url
+    ) {
       toast({ title: "Transfer requires proof", variant: "destructive" });
       return;
     }
@@ -190,6 +232,9 @@ export default function Dispatch() {
         .map((id) => users.find((u) => u.id === id))
         .filter(Boolean);
       const agentNames = chosenAgents.map((u) => u.full_name || u.phone);
+      const distributor = distributors.find(
+        (x) => x.id === form.distributor_id,
+      );
       const itemRows = validItems.map((it) => ({
         product: products.find((p) => p.id === it.product_id),
         quantity: Math.round(Number(it.quantity)),
@@ -205,21 +250,34 @@ export default function Dispatch() {
         from_user_id: user.id,
         from_name: me,
         from_type: role === "store_manager" ? "store_manager" : "admin",
-        manager_id: form.manager_id,
-        manager_name: manager?.full_name || manager?.phone || "",
+        type: form.type,
+        distributor_id: form.type === "individual" ? form.distributor_id : "",
+        distributor_name:
+          form.type === "individual" ? distributor?.name || "" : "",
+        manager_id: form.type === "in_house" ? form.manager_id : "",
+        manager_name:
+          form.type === "in_house"
+            ? manager?.full_name || manager?.phone || ""
+            : "",
         manager_type: "sales_manager",
-        agent_ids: form.selected.join(","),
-        agent_names: agentNames.join(", "),
+        agent_ids: form.type === "in_house" ? form.selected.join(",") : "",
+        agent_names: form.type === "in_house" ? agentNames.join(", ") : "",
         product_count: itemRows.length,
         product_name: productSummary,
         unit: itemRows[0].product ? unitOf(itemRows[0].product) : "",
         quantity: totalQty,
-        payment_method: form.payment_method,
-        cash_amount: Number(form.cash_amount),
-        credit_amount: Number(form.credit_amount),
-        transfer_reference: form.transfer_reference,
-        proof_url: form.proof_url,
+        payment_method:
+          form.type === "individual" ? form.payment_method : "",
+        cash_amount:
+          form.type === "individual" ? Number(form.cash_amount) : 0,
+        credit_amount:
+          form.type === "individual" ? Number(form.credit_amount) : 0,
+        transfer_reference:
+          form.type === "individual" ? form.transfer_reference : "",
+        proof_url: form.type === "individual" ? form.proof_url : "",
         status: "pending",
+        validated: false,
+        is_closed: false,
         note: form.note,
         date: form.date,
       });
@@ -263,6 +321,23 @@ export default function Dispatch() {
     await load();
   };
 
+  const canToggleClosed = (d) =>
+    ["admin", "store_manager"].includes(role) &&
+    (d.status === "accepted" || d.status === "completed");
+
+  const toggleClosed = async (d) => {
+    const closing = !d.is_closed;
+    await base44.entities.Dispatch.update(d.id, {
+      is_closed: closing,
+      closed_by: closing ? me : "",
+      closed_at: closing ? today() : "",
+    });
+    toast({
+      title: `Dispatch ${d.code} ${closing ? "closed" : "reopened"}`,
+    });
+    await load();
+  };
+
   const isPartOf = (d) =>
     (d.agent_ids || "").split(",").includes(user.id) ||
     (role === "sales_manager" && d.manager_id === user.id);
@@ -296,8 +371,10 @@ export default function Dispatch() {
               Dispatch Management
             </h1>
             <p className="text-sm text-muted-foreground">
-              Assign products and people (sales manager + sales agents) to a
-              team. The dispatch code is the source of truth for sales, returns,
+              In-house dispatches send products to a sales team (manager +
+              agents); individual dispatches go to one distributor. Store
+              managers and admins create, validate and close dispatches. The
+              dispatch code is the source of truth for sales, returns,
               disputes, reports, group movements and payments.
             </p>
           </div>
@@ -338,6 +415,15 @@ export default function Dispatch() {
             { value: "transfer", label: "Transfer" },
           ]}
         />
+        <FilterSelect
+          label="Type"
+          value={typeFilter}
+          onChange={setTypeFilter}
+          options={[
+            { value: "in_house", label: "In-house" },
+            { value: "individual", label: "Individual" },
+          ]}
+        />
       </div>
 
       <div className="rounded-xl border bg-card">
@@ -346,8 +432,9 @@ export default function Dispatch() {
             <TableRow>
               <TableHead>Code</TableHead>
               <TableHead>Date</TableHead>
+              <TableHead>Type</TableHead>
               <TableHead>Created By</TableHead>
-              <TableHead>Sales Manager</TableHead>
+              <TableHead>Target</TableHead>
               <TableHead>Agents</TableHead>
               <TableHead>Products</TableHead>
               <TableHead>Qty</TableHead>
@@ -360,7 +447,7 @@ export default function Dispatch() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
+                  colSpan={11}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -369,7 +456,7 @@ export default function Dispatch() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
+                  colSpan={11}
                   className="text-center text-muted-foreground py-8"
                 >
                   No dispatches yet.
@@ -378,7 +465,7 @@ export default function Dispatch() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
+                  colSpan={11}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -391,6 +478,17 @@ export default function Dispatch() {
                     {r.code || "—"}
                   </TableCell>
                   <TableCell>{r.date}</TableCell>
+                  <TableCell>
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                        r.type === "individual"
+                          ? "bg-violet-100 text-violet-800"
+                          : "bg-sky-100 text-sky-800"
+                      }`}
+                    >
+                      {r.type === "individual" ? "Individual" : "In-house"}
+                    </span>
+                  </TableCell>
                   <TableCell className="max-w-[10rem]">
                     {r.from_name}{" "}
                     <span className="text-xs text-muted-foreground">
@@ -398,9 +496,15 @@ export default function Dispatch() {
                     </span>
                   </TableCell>
                   <TableCell className="font-medium max-w-[10rem]">
-                    {r.manager_name || "—"}
+                    {r.type === "individual"
+                      ? r.distributor_name || "—"
+                      : r.manager_name || "—"}
                   </TableCell>
-                  <TableCell className="max-w-xs">{r.agent_names || "—"}</TableCell>
+                  <TableCell className="max-w-xs">
+                    {r.type === "individual"
+                      ? "Distributor dispatch"
+                      : r.agent_names || "—"}
+                  </TableCell>
                   <TableCell className="max-w-xs">
                     {r.product_name || "—"}
                     {r.product_count > 1 ? (
@@ -414,13 +518,30 @@ export default function Dispatch() {
                     )}
                   </TableCell>
                   <TableCell>{r.quantity || 0}</TableCell>
-                  <TableCell>{r.payment_method}</TableCell>
+                  <TableCell>{r.type === "individual" ? r.payment_method || "—" : "—"}</TableCell>
                   <TableCell>
                     <span
                       className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[r.status] || ""}`}
                     >
                       {r.status}
                     </span>
+                    {r.status === "accepted" || r.status === "completed" ? (
+                      <span
+                        className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                          r.is_closed
+                            ? "bg-zinc-200 text-zinc-600"
+                            : "bg-emerald-100 text-emerald-700"
+                        }`}
+                      >
+                        {r.is_closed ? "Closed" : "Open"}
+                      </span>
+                    ) : null}
+                    {["admin", "store_manager"].includes(role) &&
+                    !r.validated ? (
+                      <span className="block text-xs text-amber-600">
+                        Needs validation
+                      </span>
+                    ) : null}
                   </TableCell>
                   <TableCell className="text-right">
                     <RowActions
@@ -456,6 +577,22 @@ export default function Dispatch() {
                               },
                             ]
                           : []),
+                        ...(canToggleClosed(r)
+                          ? [
+                              { divider: true },
+                              {
+                                label: r.is_closed
+                                  ? "Reopen"
+                                  : "Close dispatch",
+                                icon: r.is_closed ? (
+                                  <LockOpen className="h-4 w-4" />
+                                ) : (
+                                  <Lock className="h-4 w-4" />
+                                ),
+                                onClick: () => toggleClosed(r),
+                              },
+                            ]
+                          : []),
                       ]}
                     />
                   </TableCell>
@@ -481,47 +618,90 @@ export default function Dispatch() {
             </p>
 
             <div className="grid gap-1.5">
-              <Label>Sales Manager *</Label>
+              <Label>Dispatch Type</Label>
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                value={form.manager_id}
+                value={form.type}
                 onChange={(e) =>
-                  setForm({ ...form, manager_id: e.target.value })
+                  setForm({ ...form, type: e.target.value })
                 }
               >
-                <option value="">Select sales manager</option>
-                {managers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.full_name || u.phone}
-                  </option>
-                ))}
+                <option value="in_house">In-house (sales team)</option>
+                <option value="individual">
+                  Individual (single distributor)
+                </option>
               </select>
+              <p className="text-xs text-muted-foreground">
+                {form.type === "in_house"
+                  ? "In-house: assign a sales manager and sales agents to receive the products."
+                  : "Individual: the whole dispatch goes to one individual distributor."}
+              </p>
             </div>
 
-            <div className="grid gap-1.5">
-              <Label>Sales Agents * (assigned to the manager)</Label>
-              <div className="grid gap-2 max-h-44 overflow-y-auto rounded-md border p-3">
-                {agents.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No sales agents found.
-                  </p>
-                ) : (
-                  agents.map((a) => (
-                    <label
-                      key={a.id}
-                      className="flex items-center gap-2 text-sm"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={form.selected.includes(a.id)}
-                        onChange={() => toggleAgent(a.id)}
-                      />
-                      {a.full_name || a.phone}
-                    </label>
-                  ))
-                )}
+            {form.type === "individual" ? (
+              <div className="grid gap-1.5">
+                <Label>Individual Distributor *</Label>
+                <select
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={form.distributor_id}
+                  onChange={(e) =>
+                    setForm({ ...form, distributor_id: e.target.value })
+                  }
+                >
+                  <option value="">Select distributor</option>
+                  {distributors.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name} — {x.phone}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </div>
+            ) : (
+              <>
+                <div className="grid gap-1.5">
+                  <Label>Sales Manager *</Label>
+                  <select
+                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                    value={form.manager_id}
+                    onChange={(e) =>
+                      setForm({ ...form, manager_id: e.target.value })
+                    }
+                  >
+                    <option value="">Select sales manager</option>
+                    {managers.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.full_name || u.phone}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid gap-1.5">
+                  <Label>Sales Agents * (assigned to the manager)</Label>
+                  <div className="grid gap-2 max-h-44 overflow-y-auto rounded-md border p-3">
+                    {agents.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        No sales agents found.
+                      </p>
+                    ) : (
+                      agents.map((a) => (
+                        <label
+                          key={a.id}
+                          className="flex items-center gap-2 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={form.selected.includes(a.id)}
+                            onChange={() => toggleAgent(a.id)}
+                          />
+                          {a.full_name || a.phone}
+                        </label>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
 
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -584,63 +764,73 @@ export default function Dispatch() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label>Payment Method</Label>
-                <select
-                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                  value={form.payment_method}
-                  onChange={(e) =>
-                    setForm({ ...form, payment_method: e.target.value })
-                  }
-                >
-                  <option value="cash">Cash</option>
-                  <option value="credit">Credit</option>
-                  <option value="split">Split</option>
-                  <option value="transfer">Transfer</option>
-                </select>
-              </div>
-            </div>
-            {form.payment_method !== "transfer" && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-1.5">
-                  <Label>Cash Amount</Label>
-                  <Input
-                    type="number"
-                    value={form.cash_amount}
-                    onChange={(e) =>
-                      setForm({ ...form, cash_amount: Number(e.target.value) })
-                    }
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>Credit Amount</Label>
-                  <Input
-                    type="number"
-                    value={form.credit_amount}
-                    onChange={(e) =>
-                      setForm({ ...form, credit_amount: Number(e.target.value) })
-                    }
-                  />
-                </div>
-              </div>
-            )}
-            {form.payment_method === "transfer" && (
+            {form.type === "individual" && (
               <>
-                <div className="grid gap-1.5">
-                  <Label>Transfer Transaction Number *</Label>
-                  <Input
-                    value={form.transfer_reference}
-                    onChange={(e) =>
-                      setForm({ ...form, transfer_reference: e.target.value })
-                    }
-                  />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label>Payment Method</Label>
+                    <select
+                      className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                      value={form.payment_method}
+                      onChange={(e) =>
+                        setForm({ ...form, payment_method: e.target.value })
+                      }
+                    >
+                      <option value="cash">Cash</option>
+                      <option value="credit">Credit</option>
+                      <option value="split">Split</option>
+                      <option value="transfer">Transfer</option>
+                    </select>
+                  </div>
                 </div>
-                <ProofInput
-                  label="Transfer Proof (receipt / slip — link or file)"
-                  value={form.proof_url}
-                  onChange={(url) => setForm({ ...form, proof_url: url })}
-                />
+                {form.payment_method !== "transfer" && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-1.5">
+                      <Label>Cash Amount</Label>
+                      <Input
+                        type="number"
+                        value={form.cash_amount}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            cash_amount: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label>Credit Amount</Label>
+                      <Input
+                        type="number"
+                        value={form.credit_amount}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            credit_amount: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+                {form.payment_method === "transfer" && (
+                  <>
+                    <div className="grid gap-1.5">
+                      <Label>Transfer Transaction Number *</Label>
+                      <Input
+                        value={form.transfer_reference}
+                        onChange={(e) =>
+                          setForm({ ...form, transfer_reference: e.target.value })
+                        }
+                      />
+                    </div>
+                    <ProofInput
+                      label="Transfer Proof (receipt / slip — link or file)"
+                      value={form.proof_url}
+                      onChange={(url) => setForm({ ...form, proof_url: url })}
+                    />
+                  </>
+                )}
               </>
             )}
             <div className="grid gap-1.5">

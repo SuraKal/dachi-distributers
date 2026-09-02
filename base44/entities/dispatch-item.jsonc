@@ -27,6 +27,21 @@
       "type": "number",
       "title": "Quantity",
     },
+    "validated": {
+      "type": "boolean",
+      "title": "Line validated",
+      "default": false,
+      "description": "Store manager confirmed this line against sold + returned quantities.",
+    },
+    "validated_by": {
+      "type": "string",
+      "title": "Validated By",
+    },
+    "validated_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Validated Date",
+    },
   },
   "required": ["dispatch_id", "dispatch_code", "product_id", "quantity"],
 }

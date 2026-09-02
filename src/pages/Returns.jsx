@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
+import { notifyStoreManagers } from "@/lib/notify";
 import {
   Dialog,
   DialogContent,
@@ -123,6 +124,15 @@ export default function Returns() {
         date: form.date,
       };
       await base44.entities.Return.create(payload);
+      if (payload.dispatch_code) {
+        await notifyStoreManagers(users, {
+          type: "return_recorded",
+          title: `Return on ${payload.dispatch_code}`,
+          message: `Return of ${qty} ${product?.name || ""} recorded on ${payload.dispatch_code} — pending validation.`,
+          dispatch_id: payload.dispatch_id,
+          dispatch_code: payload.dispatch_code,
+        });
+      }
       if (form.to_type === "admin" || form.to_type === "store_manager") {
         await base44.entities.Product.update(product.id, {
           stock_quantity: (product.stock_quantity || 0) + qty,
@@ -381,11 +391,13 @@ reason: "",
                 }}
               >
                 <option value="">No dispatch</option>
-                {dispatches.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.code} — {x.product_name}
-                  </option>
-                ))}
+                {dispatches
+                  .filter((x) => !x.is_closed)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.code} — {x.product_name}
+                    </option>
+                  ))}
               </select>
             </div>
             <div className="grid gap-1.5">

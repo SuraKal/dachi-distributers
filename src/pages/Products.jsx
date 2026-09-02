@@ -79,6 +79,8 @@ export default function Products() {
   const [histOpen, setHistOpen] = useState(false);
   const [histProduct, setHistProduct] = useState(null);
   const [hist, setHist] = useState([]);
+  const [dispQty, setDispQty] = useState({});
+  const [soldQty, setSoldQty] = useState({});
   const [query, setQuery] = useState("");
   const [unitFilter, setUnitFilter] = useState("");
   const filtered = useMemo(
@@ -94,8 +96,32 @@ export default function Products() {
 
   const load = async () => {
     setLoading(true);
-    setRows(await base44.entities.Product.list("-created_date", 200));
-    setLoading(false);
+    try {
+      const [prods, dspItems, dis, saleItems] = await Promise.all([
+        base44.entities.Product.list("-created_date", 200),
+        base44.entities.DispatchItem.list("-created_date", 1000),
+        base44.entities.Dispatch.list("-created_date", 500),
+        base44.entities.SaleItem.list("-created_date", 1000),
+      ]);
+      const closed = new Set(
+        dis.filter((x) => x.is_closed).map((x) => x.id),
+      );
+      const dispatched = {};
+      dspItems.forEach((it) => {
+        if (closed.has(it.dispatch_id)) return;
+        dispatched[it.product_id] =
+          (dispatched[it.product_id] || 0) + (it.quantity || 0);
+      });
+      const sold = {};
+      saleItems.forEach((it) => {
+        sold[it.product_id] = (sold[it.product_id] || 0) + (it.quantity || 0);
+      });
+      setRows(prods);
+      setDispQty(dispatched);
+      setSoldQty(sold);
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => {
     load();
@@ -288,8 +314,8 @@ export default function Products() {
                 </div>
                 <div className="mt-2 flex items-center justify-between">
                   <p className="text-xs">
-                    <span className="text-muted-foreground">Stock </span>
-                    <b>{r.stock_quantity || 0}</b>
+                    <span className="text-muted-foreground">Available stock </span>
+                    <b className="text-emerald-700">{r.stock_quantity || 0}</b>
                   </p>
                   <div className="flex gap-1">
                     <button
@@ -314,6 +340,16 @@ export default function Products() {
                       <Pencil className="h-4 w-4" />
                     </button>
                   </div>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center justify-between text-xs text-muted-foreground">
+                  <span>
+                    <span className="text-muted-foreground">Dispatched </span>
+                    <b className="text-amber-700">{dispQty[r.id] || 0}</b>
+                  </span>
+                  <span>
+                    <span className="text-muted-foreground">Sold </span>
+                    <b className="text-sky-700">{soldQty[r.id] || 0}</b>
+                  </span>
                 </div>
               </div>
             </div>

@@ -27,6 +27,7 @@ import DistributorDetail from "@/pages/DistributorDetail";
 import GroupTransfers from "@/pages/GroupTransfers";
 import Dispatch from "@/pages/Dispatch";
 import DispatchDetail from "@/pages/DispatchDetail";
+import Notifications from "@/pages/Notifications";
 import RoleRoute from "@/components/RoleRoute";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -126,6 +127,7 @@ const AuthenticatedApp = () => {
           />
           <Route path="/dispatch" element={<Dispatch />} />
           <Route path="/dispatch/:id" element={<DispatchDetail />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="/returns" element={<Returns />} />
           <Route
             path="/client-payments"

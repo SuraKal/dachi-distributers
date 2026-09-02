@@ -302,11 +302,13 @@ export default function GroupTransfers() {
                 }}
               >
                 <option value="">No dispatch</option>
-                {dispatches.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.code} — {x.manager_name}
-                  </option>
-                ))}
+                {dispatches
+                  .filter((x) => !x.is_closed)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.code} — {x.manager_name}
+                    </option>
+                  ))}
               </select>
             </div>
             <div className="grid gap-1.5">

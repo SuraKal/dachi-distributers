@@ -274,11 +274,13 @@ export default function Disputes() {
                 }}
               >
                 <option value="">No dispatch</option>
-                {dispatches.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.code} — {x.product_name}
-                  </option>
-                ))}
+                {dispatches
+                  .filter((x) => !x.is_closed)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.code} — {x.product_name}
+                    </option>
+                  ))}
               </select>
             </div>
             <div className="grid gap-1.5">

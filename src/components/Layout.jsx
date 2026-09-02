@@ -20,6 +20,7 @@ import {
   Layers,
   Send,
   MoreHorizontal,
+  Bell,
 } from "lucide-react";
 import {
   Sheet,
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import NotificationsBell from "@/components/NotificationsBell";
 
 const allRoles = [
   "admin",
@@ -41,6 +43,12 @@ const allRoles = [
 
 const navItems = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard, roles: allRoles },
+  {
+    label: "Notifications",
+    path: "/notifications",
+    icon: Bell,
+    roles: allRoles,
+  },
   {
     label: "Suppliers",
     path: "/suppliers",
@@ -347,6 +355,7 @@ export default function Layout() {
             Michot Distributor Internal System
           </div>
           <div className="flex items-center gap-4">
+            <NotificationsBell user={user} />
             <span className="truncate text-xs text-muted-foreground max-w-[200px]">
               {user?.phone || user?.email || "—"}
             </span>

@@ -243,6 +243,7 @@ const knownEntities = [
   "Return",
   "Dispute",
   "DailyReport",
+  "Notification",
 ];
 
 const entities = {};

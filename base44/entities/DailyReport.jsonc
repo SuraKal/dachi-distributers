@@ -43,6 +43,11 @@
       "title": "Total Credit",
       "default": 0,
     },
+    "total_transfer": {
+      "type": "number",
+      "title": "Total Transfer",
+      "default": 0,
+    },
     "status": {
       "type": "string",
       "title": "Status",

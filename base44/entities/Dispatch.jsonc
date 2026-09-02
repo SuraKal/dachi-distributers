@@ -21,6 +21,21 @@
       "enum": ["admin", "store_manager"],
       "default": "admin",
     },
+    "type": {
+      "type": "string",
+      "title": "Dispatch Type",
+      "enum": ["in_house", "individual"],
+      "default": "in_house",
+      "description": "in_house = products to a sales team (manager + agents); individual = products to a single individual distributor.",
+    },
+    "distributor_id": {
+      "type": "string",
+      "title": "Individual Distributor",
+    },
+    "distributor_name": {
+      "type": "string",
+      "title": "Individual Distributor Name",
+    },
     "manager_id": {
       "type": "string",
       "title": "Sales Manager",
@@ -91,6 +106,35 @@
       "title": "Status",
       "enum": ["pending", "accepted", "rejected", "completed"],
       "default": "pending",
+    },
+    "validated": {
+      "type": "boolean",
+      "title": "All lines validated",
+      "default": false,
+    },
+    "validated_by": {
+      "type": "string",
+      "title": "Validated By",
+    },
+    "validated_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Validated Date",
+    },
+    "is_closed": {
+      "type": "boolean",
+      "title": "Closed",
+      "default": false,
+      "description": "Open/Closed state managed by store managers. Closed dispatches stop tracking new linked records.",
+    },
+    "closed_by": {
+      "type": "string",
+      "title": "Closed By",
+    },
+    "closed_at": {
+      "type": "string",
+      "format": "date",
+      "title": "Closed Date",
     },
     "note": {
       "type": "string",

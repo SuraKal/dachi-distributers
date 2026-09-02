@@ -4,6 +4,9 @@ import { useAuth } from "@/lib/AuthContext";
 import { useParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import BackButton from "@/components/BackButton";
+import { useToast } from "@/components/ui/use-toast";
+import { Lock, LockOpen, BadgeCheck } from "lucide-react";
+import { notifyStoreManagers } from "@/lib/notify";
 import {
   Table,
   TableBody,
@@ -13,6 +16,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import usePagination from "@/components/PaginationControls";
+import { cn } from "@/lib/utils";
+
+const today = () => new Date().toISOString().slice(0, 10);
 
 const statusColor = {
   pending: "bg-amber-100 text-amber-800",
@@ -49,8 +55,11 @@ export default function DispatchDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const role = user?.role || "admin";
+  const me = user?.full_name || user?.phone || "";
+  const { toast } = useToast();
   const [d, setD] = useState(null);
   const [items, setItems] = useState([]);
+  const [users, setUsers] = useState([]);
   const [sales, setSales] = useState([]);
   const [returns, setReturns] = useState([]);
   const [disputes, setDisputes] = useState([]);
@@ -60,6 +69,7 @@ export default function DispatchDetail() {
   const [saleItems, setSaleItems] = useState([]);
   const [allReturnItems, setAllReturnItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState("ledger");
   const pSales = usePagination(sales);
   const pReturns = usePagination(returns);
   const pDisputes = usePagination(disputes);
@@ -81,19 +91,21 @@ export default function DispatchDetail() {
         [...(a || []), ...(b || [])].forEach((r) => map.set(r.id, r));
         return [...map.values()];
       };
-      const [s, r, dis, rep, gt, cp] = await Promise.all([
+      const [s, r, dis, rep, gt, cp, userList] = await Promise.all([
         Promise.all([byId("Sale"), byCode("Sale")]),
         Promise.all([byId("Return"), byCode("Return")]),
         Promise.all([byId("Dispute"), byCode("Dispute")]),
         Promise.all([byId("DailyReport"), byCode("DailyReport")]),
         Promise.all([byId("GroupTransfer"), byCode("GroupTransfer")]),
         Promise.all([byId("ClientPayment"), byCode("ClientPayment")]),
+        base44.entities.User.list().catch(() => []),
       ]);
       const [saleItems, allReturnItems] = await Promise.all([
         base44.entities.SaleItem.list("-created_date", 500),
         base44.entities.Return.list("-created_date", 500),
       ]);
       setD(disp);
+      setUsers(userList || []);
       setItems(
         disp
           ? (
@@ -116,6 +128,7 @@ export default function DispatchDetail() {
     }
   };
   useEffect(() => {
+    setTab("ledger");
     load();
   }, [id]);
 
@@ -137,6 +150,23 @@ export default function DispatchDetail() {
     d.status === "accepted" &&
     (["admin", "store_manager"].includes(role) ||
       (role === "sales_manager" && d.manager_id === user.id));
+
+  const canValidate = ["admin", "store_manager"].includes(role);
+  const canToggleClosed =
+    d &&
+    ["admin", "store_manager"].includes(role) &&
+    (d.status === "accepted" || d.status === "completed");
+
+  const toggleClosed = async () => {
+    const closing = !d.is_closed;
+    await base44.entities.Dispatch.update(id, {
+      is_closed: closing,
+      closed_by: closing ? me : "",
+      closed_at: closing ? today() : "",
+    });
+    toast({ title: `Dispatch ${d.code} ${closing ? "closed" : "reopened"}` });
+    await load();
+  };
 
   const ledger = useMemo(() => {
     if (!d) return [];
@@ -181,6 +211,80 @@ export default function DispatchDetail() {
   const totalReturned = ledger.reduce((a, x) => a + (x.returned || 0), 0);
   const totalRemaining = ledger.reduce((a, x) => a + (x.remaining || 0), 0);
 
+  const tabs = [
+    { key: "ledger", label: "Stock ledger", count: ledger.length },
+    { key: "sales", label: "Linked sales", count: sales.length },
+    { key: "returns", label: "Returns", count: returns.length },
+    { key: "disputes", label: "Disputes", count: disputes.length },
+    { key: "reports", label: "Reports", count: reports.length },
+    { key: "groups", label: "Group movements", count: groupMovements.length },
+    { key: "payments", label: "Payments", count: payments.length },
+  ];
+
+  const syncHeaderValidated = async () => {
+    const its = await base44.entities.DispatchItem.filter({
+      dispatch_id: id,
+    }).catch(() => []);
+    const allValidated = its.length > 0 && its.every((it) => it.validated);
+    await base44.entities.Dispatch.update(id, {
+      validated: allValidated,
+      validated_by: allValidated ? me : d.validated_by || "",
+      validated_date: allValidated ? today() : d.validated_date || "",
+    });
+  };
+
+  const validateLine = async (row, checked) => {
+    if (row.id) {
+      await base44.entities.DispatchItem.update(row.id, {
+        validated: checked,
+        validated_by: checked ? me : "",
+        validated_date: checked ? today() : "",
+      });
+    }
+    if (checked && (row.remaining || 0) > 0) {
+      await notifyStoreManagers(users, {
+        type: "dispatch_missing",
+        title: `Unaccounted stock — ${d.code}`,
+        message: `Dispatch ${d.code}: ${row.remaining} ${row.unit || "unit(s)"} of ${row.product_name} unaccounted (dispatched ${row.quantity}, sold ${row.sold}, returned ${row.returned}).`,
+        dispatch_id: id,
+        dispatch_code: d.code,
+      });
+    }
+    await syncHeaderValidated();
+    await load();
+  };
+
+  const validateAll = async () => {
+    const missing = [];
+    for (const row of ledger) {
+      if (!row.id) continue;
+      await base44.entities.DispatchItem.update(row.id, {
+        validated: true,
+        validated_by: me,
+        validated_date: today(),
+      });
+      if ((row.remaining || 0) > 0) missing.push(row);
+    }
+    if (missing.length) {
+      await notifyStoreManagers(users, {
+        type: "dispatch_missing",
+        title: `Unaccounted stock — ${d.code}`,
+        message: `Dispatch ${d.code}: ${missing
+          .map((r) => `${r.remaining} ${r.product_name}`)
+          .join(", ")} not accounted for.`,
+        dispatch_id: id,
+        dispatch_code: d.code,
+      });
+    }
+    await syncHeaderValidated();
+    await load();
+    toast({
+      title: missing.length
+        ? `Dispatch ${d.code} validated — missing items flagged`
+        : `Dispatch ${d.code} fully validated`,
+    });
+  };
+
   if (loading)
     return (
       <div className="py-10 text-center text-muted-foreground">Loading…</div>
@@ -209,6 +313,37 @@ export default function DispatchDetail() {
             </span>
             · {totalDispatched} units dispatched on {d.date}
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                d.type === "individual"
+                  ? "bg-violet-100 text-violet-800"
+                  : "bg-sky-100 text-sky-800"
+              }`}
+            >
+              {d.type === "individual" ? "Individual" : "In-house"}
+            </span>
+            {d.status === "accepted" || d.status === "completed" ? (
+              <span
+                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                  d.is_closed
+                    ? "bg-zinc-200 text-zinc-600"
+                    : "bg-emerald-100 text-emerald-700"
+                }`}
+              >
+                {d.is_closed ? "Closed" : "Open"}
+              </span>
+            ) : null}
+            {d.validated ? (
+              <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-700">
+                Validated
+              </span>
+            ) : canValidate && items.length ? (
+              <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800">
+                Needs validation
+              </span>
+            ) : null}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -239,10 +374,27 @@ export default function DispatchDetail() {
               Mark Completed
             </Button>
           )}
+          {canToggleClosed && (
+            <Button size="sm" variant="outline" onClick={toggleClosed}>
+              {d.is_closed ? (
+                <>
+                  <LockOpen className="h-4 w-4 mr-1" /> Reopen
+                </>
+              ) : (
+                <>
+                  <Lock className="h-4 w-4 mr-1" /> Close dispatch
+                </>
+              )}
+            </Button>
+          )}
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div
+        className={`grid gap-4 sm:grid-cols-2 mb-6 ${
+          d.type === "individual" ? "lg:grid-cols-4" : "lg:grid-cols-3"
+        }`}
+      >
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Created by</p>
           <p className="font-medium">
@@ -253,22 +405,42 @@ export default function DispatchDetail() {
           </p>
         </div>
         <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Sales Manager</p>
-          <p className="font-medium">{d.manager_name || "—"}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Sales Agents</p>
-          <p className="font-medium">{d.agent_names || "—"}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Payment</p>
+          <p className="text-xs text-muted-foreground">
+            {d.type === "individual" ? "Distributor" : "Sales Manager"}
+          </p>
           <p className="font-medium">
-            {d.payment_method}
-            {d.payment_method === "transfer" && d.transfer_reference
-              ? ` · ${d.transfer_reference}`
-              : ""}
+            {d.type === "individual" ? d.distributor_name || "—" : d.manager_name || "—"}
+            {d.type === "individual" && d.distributor_id ? (
+              <Link
+                to={`/individual-distributors/${d.distributor_id}`}
+                className="ml-1 text-xs text-primary hover:underline"
+              >
+                (profile)
+              </Link>
+            ) : null}
           </p>
         </div>
+        <div className="rounded-xl border bg-card p-4">
+          <p className="text-xs text-muted-foreground">
+            {d.type === "individual" ? "Dispatch Note" : "Sales Agents"}
+          </p>
+          <p className="font-medium">
+            {d.type === "individual"
+              ? d.note || "Individual distributor dispatch"
+              : d.agent_names || "—"}
+          </p>
+        </div>
+        {d.type === "individual" && (
+          <div className="rounded-xl border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Payment</p>
+            <p className="font-medium">
+              {d.payment_method || "—"}
+              {d.payment_method === "transfer" && d.transfer_reference
+                ? ` · ${d.transfer_reference}`
+                : ""}
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
@@ -291,42 +463,119 @@ export default function DispatchDetail() {
       </div>
 
       {d.note && (
-        <p className="text-sm text-muted-foreground mb-6">Note: {d.note}</p>
+        <p className="text-sm text-muted-foreground mb-6">
+          {d.note}
+          {d.type === "individual" && d.agent_names
+            ? ` — Agents: ${d.agent_names}`
+            : ""}
+        </p>
+      )}
+
+      {d.is_closed && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          This dispatch is closed. New sales, returns, disputes, reports, group
+          movements and payments can no longer be linked to it.
+        </div>
       )}
 
       <div className="flex flex-wrap gap-2 mb-6">
         <Link to="/sales">
-          <Button size="sm" variant="secondary">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={d.is_closed}
+            title={d.is_closed ? "Dispatch closed" : ""}
+          >
             Record Sale
           </Button>
         </Link>
         <Link to="/returns">
-          <Button size="sm" variant="secondary">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={d.is_closed}
+            title={d.is_closed ? "Dispatch closed" : ""}
+          >
             Record Return
           </Button>
         </Link>
         <Link to="/disputes">
-          <Button size="sm" variant="secondary">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={d.is_closed}
+            title={d.is_closed ? "Dispatch closed" : ""}
+          >
             Open Dispute
           </Button>
         </Link>
         <Link to="/client-payments">
-          <Button size="sm" variant="secondary">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={d.is_closed}
+            title={d.is_closed ? "Dispatch closed" : ""}
+          >
             Record Payment
           </Button>
         </Link>
         <Link to="/group-movements">
-          <Button size="sm" variant="secondary">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={d.is_closed}
+            title={d.is_closed ? "Dispatch closed" : ""}
+          >
             Group Movement
           </Button>
         </Link>
       </div>
 
+      <div className="mb-6 flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+              tab === t.key
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-input bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+            )}
+          >
+            {t.label}
+            <span
+              className={cn(
+                "rounded-full px-1.5 text-xs",
+                tab === t.key ? "bg-white/20" : "bg-muted",
+              )}
+            >
+              {t.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
       <div className="grid gap-6">
-        <section>
-          <h2 className="text-lg font-semibold mb-2">
-            Products & stock ledger ({ledger.length})
-          </h2>
+        <section className={tab === "ledger" ? "" : "hidden"}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h2 className="text-lg font-semibold">
+              Products & stock ledger ({ledger.length})
+            </h2>
+            {canValidate && ledger.some((it) => !it.validated) && (
+              <Button size="sm" variant="outline" onClick={validateAll}>
+                <BadgeCheck className="h-4 w-4 mr-1" /> Validate all
+              </Button>
+            )}
+          </div>
+          {canValidate && (
+            <p className="text-sm text-muted-foreground mb-3">
+              Store manager validation: check each line against what was sold
+              and returned. A positive "Remaining" value means product is
+              unaccounted for — it will be flagged and a notification is sent
+              to store managers automatically.
+            </p>
+          )}
           <div className="rounded-xl border bg-card">
             <Table>
               <TableHeader>
@@ -337,13 +586,14 @@ export default function DispatchDetail() {
                   <TableHead className="text-right">Sold</TableHead>
                   <TableHead className="text-right">Returned</TableHead>
                   <TableHead className="text-right">Remaining</TableHead>
+                  <TableHead>Validated</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {ledger.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="text-center text-muted-foreground py-6"
                     >
                       No products on this dispatch.
@@ -351,7 +601,7 @@ export default function DispatchDetail() {
                   </TableRow>
                 ) : (
                   ledger.map((it, i) => (
-                    <TableRow key={i}>
+                    <TableRow key={it.id || i}>
                       <TableCell className="font-medium">
                         {it.product_name}
                       </TableCell>
@@ -366,7 +616,48 @@ export default function DispatchDetail() {
                         {it.returned || 0}
                       </TableCell>
                       <TableCell className="text-right">
-                        {it.remaining || 0}
+                        <span
+                          className={
+                            it.remaining > 0
+                              ? "font-semibold text-red-600"
+                              : "text-emerald-700"
+                          }
+                        >
+                          {it.remaining || 0}
+                        </span>
+                        {it.remaining > 0 && !it.validated ? (
+                          <span className="block text-xs text-red-500">
+                            unaccounted
+                          </span>
+                        ) : null}
+                      </TableCell>
+                      <TableCell>
+                        {canValidate ? (
+                          <label className="flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={!!it.validated}
+                              onChange={(e) =>
+                                validateLine(it, e.target.checked)
+                              }
+                              className="h-4 w-4"
+                            />
+                            <span className="text-muted-foreground">
+                              {it.validated
+                                ? it.validated_by
+                                  ? `${it.validated_by} · ${it.validated_date}`
+                                  : "Validated"
+                                : "Pending"}
+                            </span>
+                          </label>
+                        ) : it.validated ? (
+                          <span className="text-xs text-muted-foreground">
+                            {it.validated_by || "Validated"}
+                            {it.validated_date ? ` · ${it.validated_date}` : ""}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
                       </TableCell>
                     </TableRow>
                   ))
@@ -376,7 +667,7 @@ export default function DispatchDetail() {
           </div>
         </section>
 
-        <section>
+        <section className={tab === "sales" ? "" : "hidden"}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Sales ({sales.length})
           </h2>
@@ -423,7 +714,7 @@ export default function DispatchDetail() {
           <pSales.Pag />
         </section>
 
-        <section>
+        <section className={tab === "returns" ? "" : "hidden"}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Returns ({returns.length})
           </h2>
@@ -466,7 +757,7 @@ export default function DispatchDetail() {
           <pReturns.Pag />
         </section>
 
-        <section>
+        <section className={tab === "disputes" ? "" : "hidden"}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Disputes ({disputes.length})
           </h2>
@@ -509,7 +800,7 @@ export default function DispatchDetail() {
           <pDisputes.Pag />
         </section>
 
-        <section>
+        <section className={tab === "reports" ? "" : "hidden"}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Reports ({reports.length})
           </h2>
@@ -522,6 +813,7 @@ export default function DispatchDetail() {
                   <TableHead>Sales</TableHead>
                   <TableHead>Cash</TableHead>
                   <TableHead>Credit</TableHead>
+                  <TableHead>Transfer</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -530,7 +822,7 @@ export default function DispatchDetail() {
                   loading={loading}
                   rows={reports}
                   pageItems={pReports.pageItems}
-                  colSpan={6}
+                  colSpan={7}
                   emptyText="No reports linked to this dispatch."
                 >
                   {(r) => (
@@ -544,6 +836,9 @@ export default function DispatchDetail() {
                       <TableCell>
                         {(r.total_credit || 0).toLocaleString()}
                       </TableCell>
+                      <TableCell>
+                        {(r.total_transfer || 0).toLocaleString()}
+                      </TableCell>
                       <TableCell>{r.status}</TableCell>
                     </TableRow>
                   )}
@@ -554,7 +849,7 @@ export default function DispatchDetail() {
           <pReports.Pag />
         </section>
 
-        <section>
+        <section className={tab === "groups" ? "" : "hidden"}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Group Movements ({groupMovements.length})
           </h2>
@@ -597,7 +892,7 @@ export default function DispatchDetail() {
           <pGroupMovements.Pag />
         </section>
 
-        <section>
+        <section className={tab === "payments" ? "" : "hidden"}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Payments ({payments.length})
           </h2>

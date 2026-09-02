@@ -33,6 +33,7 @@ module.exports = async function seed(base44) {
     "DailyReport",
     "Dispatch",
     "DispatchItem",
+    "Notification",
   ];
   for (const name of entitiesToClear) {
     try {
@@ -134,6 +135,31 @@ module.exports = async function seed(base44) {
   ]);
   const P = (i) => products[i];
 
+  // --- individual distributors ---
+  const distributors = await base44.entities.IndividualDistributor.bulkCreate([
+    {
+      name: "Alem Bekele",
+      phone: "+251772200001",
+      address: "Addis Ababa",
+      credit_limit: 200000,
+      balance: 60000,
+    },
+    {
+      name: "Mekdes Hailu",
+      phone: "+251772200002",
+      address: "Bahir Dar",
+      credit_limit: 150000,
+      balance: 25000,
+    },
+    {
+      name: "Tewodros Girmay",
+      phone: "+251772200003",
+      address: "Hawassa",
+      credit_limit: 180000,
+      balance: 40000,
+    },
+  ]);
+
   // --- dispatches (admin/store manager distribute stock to a sales team) ---
   const unitOf = (p) =>
     `${p.unit_size && p.unit_size !== 1 ? p.unit_size + " " : ""}${p.unit_type || "piece"}`;
@@ -191,6 +217,8 @@ module.exports = async function seed(base44) {
       code: "DCH-0004",
       from: storePick,
       from_type: storePick ? "store_manager" : "admin",
+      type: "individual",
+      distributor: distributors[2],
       manager: managers[0],
       agentList: agents.length ? [agents[1]] : grpAgents,
       items: [{ p: P(2), qty: 40 }],
@@ -198,6 +226,12 @@ module.exports = async function seed(base44) {
       date: D(8),
       status: "completed",
       note: "Sugar dispatch",
+      validated: true,
+      validated_by: storePick ? uname(storePick) : uname(pickUser(admins, 0)),
+      validated_date: D(7),
+      is_closed: true,
+      closed_by: storePick ? uname(storePick) : uname(pickUser(admins, 0)),
+      closed_at: D(7),
     },
   ];
   const dispatches = await base44.entities.Dispatch.bulkCreate(
@@ -224,6 +258,9 @@ module.exports = async function seed(base44) {
         from_user_id: (s.from || {}).id || "",
         from_name: uname(s.from),
         from_type: s.from_type,
+        type: s.type || "in_house",
+        distributor_id: (s.distributor || {}).id || "",
+        distributor_name: s.distributor ? s.distributor.name : "",
         manager_id: (s.manager || {}).id || "",
         manager_name: uname(s.manager),
         manager_type: "sales_manager",
@@ -235,12 +272,19 @@ module.exports = async function seed(base44) {
         unit:
           s.items.length === 1 ? unitOf(s.items[0].p) : "mixed",
         quantity: totalQty,
-        payment_method: s.payment_method,
-        cash_amount: cash,
-        credit_amount: credit,
-        transfer_reference: s.transfer_reference || "",
-        proof_url: s.proof_url || "",
+        payment_method: s.type === "individual" ? s.payment_method : "",
+        cash_amount: s.type === "individual" ? cash : 0,
+        credit_amount: s.type === "individual" ? credit : 0,
+        transfer_reference:
+          s.type === "individual" ? s.transfer_reference || "" : "",
+        proof_url: s.type === "individual" ? s.proof_url || "" : "",
         status: s.status,
+        validated: !!s.validated,
+        validated_by: s.validated_by || "",
+        validated_date: s.validated_date || "",
+        is_closed: !!s.is_closed,
+        closed_by: s.closed_by || "",
+        closed_at: s.closed_at || "",
         note: s.note,
         date: s.date,
       };
@@ -258,6 +302,9 @@ module.exports = async function seed(base44) {
         product_name: it.p.name,
         unit: unitOf(it.p),
         quantity: it.qty,
+        validated: !!dispatches[i].validated,
+        validated_by: s.validated_by || "",
+        validated_date: dispatches[i].validated_date || "",
       });
     }),
   );
@@ -307,31 +354,6 @@ module.exports = async function seed(base44) {
     },
   ]);
   const C = (i) => clients[i];
-
-  // --- individual distributors ---
-  const distributors = await base44.entities.IndividualDistributor.bulkCreate([
-    {
-      name: "Alem Bekele",
-      phone: "+251772200001",
-      address: "Addis Ababa",
-      credit_limit: 200000,
-      balance: 60000,
-    },
-    {
-      name: "Mekdes Hailu",
-      phone: "+251772200002",
-      address: "Bahir Dar",
-      credit_limit: 150000,
-      balance: 25000,
-    },
-    {
-      name: "Tewodros Girmay",
-      phone: "+251772200003",
-      address: "Hawassa",
-      credit_limit: 180000,
-      balance: 40000,
-    },
-  ]);
 
   // --- goods receipts (with evidence + transfer reference) ---
   const gr = await base44.entities.GoodsReceipt.bulkCreate([
@@ -1040,6 +1062,7 @@ module.exports = async function seed(base44) {
       sales_count: 2,
       total_cash: 100000,
       total_credit: 51000,
+      total_transfer: 0,
       status: "approved",
       dispatch_id: DCH(0).id,
       dispatch_code: DCH(0).code,
@@ -1054,6 +1077,7 @@ module.exports = async function seed(base44) {
       sales_count: 2,
       total_cash: 0,
       total_credit: 0,
+      total_transfer: P(1).selling_price * 8 + P(2).selling_price * 5,
       status: "submitted",
       dispatch_id: DCH(1).id,
       dispatch_code: DCH(1).code,
@@ -1066,10 +1090,50 @@ module.exports = async function seed(base44) {
       sales_count: 2,
       total_cash: 30000,
       total_credit: 36000,
+      total_transfer: 0,
       status: "forwarded",
       dispatch_id: DCH(2).id,
       dispatch_code: DCH(2).code,
       manager_name: uname(pickUser(managers, 0)),
+    },
+  ]);
+
+  // --- notifications (in-app alerts for store managers) ---
+  const notifyName = storePick ? uname(storePick) : uname(pickUser(admins, 0));
+  const notifyId = storePick ? (storePick || {}).id : (pickUser(admins, 0) || {}).id;
+  await base44.entities.Notification.bulkCreate([
+    {
+      type: "dispatch_missing",
+      title: "Unaccounted stock — DCH-0003",
+      message: `Dispatch DCH-0003: 100 ${P(4).name} unaccounted (dispatched 100, sold 0, returned 0).`,
+      user_id: notifyId,
+      user_name: notifyName,
+      dispatch_id: DCH(2).id,
+      dispatch_code: DCH(2).code,
+      is_read: false,
+      date: D(6),
+    },
+    {
+      type: "return_recorded",
+      title: "Return on DCH-0001",
+      message: `Return of 5 ${P(0).name} recorded on DCH-0001 — pending validation.`,
+      user_id: notifyId,
+      user_name: notifyName,
+      dispatch_id: DCH(0).id,
+      dispatch_code: DCH(0).code,
+      is_read: false,
+      date: D(4),
+    },
+    {
+      type: "dispatch_validated",
+      title: "DCH-0004 validated",
+      message: `Dispatch DCH-0004 fully validated by ${notifyName}.`,
+      user_id: notifyId,
+      user_name: notifyName,
+      dispatch_id: DCH(3).id,
+      dispatch_code: DCH(3).code,
+      is_read: true,
+      date: D(7),
     },
   ]);
 

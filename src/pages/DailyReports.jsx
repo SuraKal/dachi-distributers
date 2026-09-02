@@ -83,6 +83,23 @@ export default function DailyReports() {
         visible = all.filter(
           (r) => r.agent_id === user?.id || r.agent_name === me,
         );
+      } else if (role === "sales_manager") {
+        // Scope to the manager's own teams: reports linked to dispatches they
+        // manage, or unattached reports from agents on their dispatches.
+        const myDispatches = dis.filter((d) => d.manager_id === user?.id);
+        const myCodes = new Set(
+          myDispatches.map((d) => d.code).filter(Boolean),
+        );
+        const myAgents = new Set(
+          myDispatches.flatMap((d) =>
+            (d.agent_ids || "").split(",").filter(Boolean),
+          ),
+        );
+        visible = all.filter(
+          (r) =>
+            (r.dispatch_code && myCodes.has(r.dispatch_code)) ||
+            (!r.dispatch_code && myAgents.has(r.agent_id)),
+        );
       }
       setReports(visible);
       setDispatches(dis);
@@ -104,10 +121,22 @@ export default function DailyReports() {
         "-created_date",
         500,
       );
+      // Totals reconcile with the dispatch ledger: when a dispatch is
+      // selected, only count that day's sales linked to the same dispatch.
       const daySales = sales.filter((s) => s.date === form.report_date);
-      const total_cash = daySales.reduce((s, x) => s + (x.cash_amount || 0), 0);
-      const total_credit = daySales.reduce(
+      const linkedSales = form.dispatch_code
+        ? daySales.filter((s) => s.dispatch_code === form.dispatch_code)
+        : daySales;
+      const total_cash = linkedSales.reduce(
+        (s, x) => s + (x.cash_amount || 0),
+        0,
+      );
+      const total_credit = linkedSales.reduce(
         (s, x) => s + (x.credit_amount || 0),
+        0,
+      );
+      const total_transfer = linkedSales.reduce(
+        (s, x) => s + (x.transfer_amount || 0),
         0,
       );
       await base44.entities.DailyReport.create({
@@ -115,9 +144,10 @@ export default function DailyReports() {
         agent_name: agentName,
         report_date: form.report_date,
         summary: form.summary,
-        sales_count: daySales.length,
+        sales_count: linkedSales.length,
         total_cash,
         total_credit,
+        total_transfer,
         dispatch_id: form.dispatch_id || "",
         dispatch_code: form.dispatch_code || "",
         status: "submitted",
@@ -228,12 +258,31 @@ export default function DailyReports() {
                       }}
                     >
                       <option value="">No dispatch</option>
-                      {dispatches.map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.code} — {x.manager_name}
-                        </option>
-                      ))}
+                      {dispatches
+                        .filter(
+                          (x) =>
+                            !x.is_closed &&
+                            x.type === "in_house" &&
+                            (x.agent_ids || "")
+                              .split(",")
+                              .includes(user.id),
+                        )
+                        .map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.code} — {x.manager_name}
+                          </option>
+                        ))}
                     </select>
+                    {dispatches.every(
+                      (x) =>
+                        x.is_closed ||
+                        x.type !== "in_house" ||
+                        !(x.agent_ids || "").split(",").includes(user.id),
+                    ) && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        No open in-house dispatch assigned to you yet.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <Label>Summary of the day's work</Label>
@@ -248,8 +297,9 @@ export default function DailyReports() {
                     />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Sales totals for the day are auto-calculated from your
-                    recorded sales.
+                    Cash, credit and transfer totals are auto-calculated from
+                    sales recorded on this date — and limited to the selected
+                    dispatch when one is linked.
                   </p>
                 </div>
                 <DialogFooter>
@@ -292,9 +342,11 @@ export default function DailyReports() {
             <TableRow>
               <TableHead>Agent</TableHead>
               <TableHead>Date</TableHead>
+              <TableHead className="hidden md:table-cell">Dispatch</TableHead>
               <TableHead className="hidden sm:table-cell">Sales</TableHead>
               <TableHead className="hidden sm:table-cell">Cash</TableHead>
               <TableHead className="hidden sm:table-cell">Credit</TableHead>
+              <TableHead className="hidden sm:table-cell">Transfer</TableHead>
               <TableHead>Status</TableHead>
               {isManager && <TableHead className="w-32">Actions</TableHead>}
             </TableRow>
@@ -302,12 +354,12 @@ export default function DailyReports() {
           <TableBody>
             {loading && (
               <TableRow>
-                <TableCell colSpan={7}>Loading…</TableCell>
+                <TableCell colSpan={9}>Loading…</TableCell>
               </TableRow>
             )}
             {!loading && reports.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="text-muted-foreground">
+                <TableCell colSpan={9} className="text-muted-foreground">
                   No reports yet.
                 </TableCell>
               </TableRow>
@@ -315,7 +367,7 @@ export default function DailyReports() {
             {!loading && reports.length > 0 && filtered.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={9}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -326,6 +378,9 @@ export default function DailyReports() {
               <TableRow key={r.id}>
                 <TableCell className="font-medium">{r.agent_name}</TableCell>
                 <TableCell>{r.report_date}</TableCell>
+                <TableCell className="hidden font-mono text-xs md:table-cell">
+                  {r.dispatch_code || "—"}
+                </TableCell>
                 <TableCell className="hidden sm:table-cell">
                   {r.sales_count || 0}
                 </TableCell>
@@ -334,6 +389,9 @@ export default function DailyReports() {
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">
                   {(r.total_credit || 0).toLocaleString()}
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  {(r.total_transfer || 0).toLocaleString()}
                 </TableCell>
                 <TableCell>
                   <Badge variant={statusVariant[r.status] || "secondary"}>

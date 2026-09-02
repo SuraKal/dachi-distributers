@@ -553,11 +553,13 @@ export default function Sales() {
                 }}
               >
                 <option value="">No dispatch</option>
-                {dispatches.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.code} — {x.product_name}
-                  </option>
-                ))}
+                {dispatches
+                  .filter((x) => !x.is_closed && x.product_name)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.code} — {x.product_name}
+                    </option>
+                  ))}
               </select>
             </div>
 

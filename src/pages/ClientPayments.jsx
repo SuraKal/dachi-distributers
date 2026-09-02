@@ -353,11 +353,13 @@ export default function ClientPayments() {
                 }}
               >
                 <option value="">No dispatch</option>
-                {dispatches.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.code} — {x.manager_name || x.product_name}
-                  </option>
-                ))}
+                {dispatches
+                  .filter((x) => !x.is_closed)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.code} — {x.manager_name || x.product_name}
+                    </option>
+                  ))}
               </select>
             </div>
             <ProofInput

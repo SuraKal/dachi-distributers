@@ -181,10 +181,14 @@ export function buildSeedData() {
     },
     {
       id: "dch-4", code: "DCH-0004", from: pickUser(storeManagers, 0), from_type: "store_manager",
+      type: "individual",
+      distributor: distributors[2],
       manager: managers[0], agentList: [agents[1]],
       items: [{ p: P(2), qty: 40 }],
       payment_method: "split", date: D(8),
       status: "completed", note: `${P(2).name} dispatch`,
+      validated: true, validated_by: pickUser(storeManagers, 0), validated_date: D(7),
+      is_closed: true, closed_by: pickUser(storeManagers, 0), closed_at: D(7),
     },
   ];
 
@@ -209,6 +213,9 @@ export function buildSeedData() {
       from_user_id: s.from.id,
       from_name: uname(s.from),
       from_type: s.from_type,
+      type: s.type || "in_house",
+      distributor_id: s.distributor?.id || "",
+      distributor_name: s.distributor ? s.distributor.name : "",
       manager_id: s.manager.id,
       manager_name: uname(s.manager),
       manager_type: "sales_manager",
@@ -220,12 +227,24 @@ export function buildSeedData() {
       unit:
         s.items.length === 1 ? unitOf(s.items[0].p) : "mixed",
       quantity: totalQty,
-      payment_method: s.payment_method,
-      cash_amount: cash,
-      credit_amount: credit,
-      transfer_reference: s.payment_method === "transfer" ? "TXN-DCH-3301" : "",
-      proof_url: s.payment_method === "transfer" ? P(4).image_url : "",
+      payment_method: s.type === "individual" ? s.payment_method : "",
+      cash_amount: s.type === "individual" ? cash : 0,
+      credit_amount: s.type === "individual" ? credit : 0,
+      transfer_reference:
+        s.type === "individual" && s.payment_method === "transfer"
+          ? "TXN-DCH-3301"
+          : "",
+      proof_url:
+        s.type === "individual" && s.payment_method === "transfer"
+          ? P(4).image_url
+          : "",
       status: s.status,
+      validated: !!s.validated,
+      validated_by: s.validated ? uname(s.validated_by) : "",
+      validated_date: s.validated_date || "",
+      is_closed: !!s.is_closed,
+      closed_by: s.is_closed ? uname(s.closed_by) : "",
+      closed_at: s.closed_at || "",
       note: s.note,
       date: s.date,
     };
@@ -243,6 +262,9 @@ export function buildSeedData() {
         product_name: it.p.name,
         unit: unitOf(it.p),
         quantity: it.qty,
+        validated: !!dispatches[i].validated,
+        validated_by: dispatches[i].validated_by,
+        validated_date: dispatches[i].validated_date,
       });
     }),
   );
@@ -383,11 +405,49 @@ export function buildSeedData() {
       { id: "dsp-3", code: "DSP-0003", sale_id: sales[0].id, client_id: C(0).id, client_name: C(0).name, reason: "Pricing discrepancy on invoice", status: "resolved", resolution: "Corrected invoice and credited 5,000", date: D(8) },
     ],
     DailyReport: [
-      { id: "dr-1", agent_id: pickUser(agents, 0).id, agent_name: uname(pickUser(agents, 0)), report_date: D(1), summary: `Covered Addis Mini Mart and Merkato Supermarket. ${P(0).name} and ${P(4).name} moving fast.`, sales_count: 2, total_cash: 94500, total_credit: 94500, status: "approved", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, manager_name: uname(pickUser(managers, 0)), approved_date: D(1) },
-      { id: "dr-2", agent_id: pickUser(agents, 1).id, agent_name: uname(pickUser(agents, 1)), report_date: D(0), summary: `${P(1).name} transfer sale confirmed; ${P(2).name} sale pending confirmation.`, sales_count: 2, total_cash: 0, total_credit: 0, status: "submitted", dispatch_id: DCH(1).id, dispatch_code: DCH(1).code },
-      { id: "dr-3", agent_id: pickUser(agents, 2).id, agent_name: uname(pickUser(agents, 2)), report_date: D(0), summary: `${P(5).name} pack sale via transfer; ${P(3).name} combo pending.`, sales_count: 2, total_cash: Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), total_credit: (P(3).selling_price * 8 + P(5).selling_price * 2) - Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), status: "forwarded", dispatch_id: DCH(2).id, dispatch_code: DCH(2).code, manager_name: uname(pickUser(managers, 0)) },
+      { id: "dr-1", agent_id: pickUser(agents, 0).id, agent_name: uname(pickUser(agents, 0)), report_date: D(1), summary: `Covered Addis Mini Mart and Merkato Supermarket. ${P(0).name} and ${P(4).name} moving fast.`, sales_count: 2, total_cash: 94500, total_credit: 94500, total_transfer: 0, status: "approved", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, manager_name: uname(pickUser(managers, 0)), approved_date: D(1) },
+      { id: "dr-2", agent_id: pickUser(agents, 1).id, agent_name: uname(pickUser(agents, 1)), report_date: D(0), summary: `${P(1).name} transfer sale confirmed; ${P(2).name} sale pending confirmation.`, sales_count: 2, total_cash: 0, total_credit: 0, total_transfer: P(1).selling_price * 8 + P(2).selling_price * 5, status: "submitted", dispatch_id: DCH(1).id, dispatch_code: DCH(1).code },
+      { id: "dr-3", agent_id: pickUser(agents, 2).id, agent_name: uname(pickUser(agents, 2)), report_date: D(0), summary: `${P(5).name} pack sale via transfer; ${P(3).name} combo pending.`, sales_count: 2, total_cash: Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), total_credit: (P(3).selling_price * 8 + P(5).selling_price * 2) - Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), total_transfer: 0, status: "forwarded", dispatch_id: DCH(2).id, dispatch_code: DCH(2).code, manager_name: uname(pickUser(managers, 0)) },
     ],
     Dispatch: dispatches,
     DispatchItem: dispatchItems,
+    Notification: [
+      {
+        id: "nt-1",
+        type: "dispatch_missing",
+        title: "Unaccounted stock — DCH-0003",
+        message: `Dispatch DCH-0003: 100 ${P(4).name} unaccounted (dispatched 100, sold 0, returned 0).`,
+        user_id: pickUser(storeManagers, 0).id,
+        user_name: uname(pickUser(storeManagers, 0)),
+        dispatch_id: DCH(2).id,
+        dispatch_code: DCH(2).code,
+        is_read: false,
+        date: D(6),
+      },
+      {
+        id: "nt-2",
+        type: "return_recorded",
+        title: "Return on DCH-0001",
+        message: `Return of 5 ${P(0).name} recorded on DCH-0001 — pending validation.`,
+        user_id: pickUser(storeManagers, 0).id,
+        user_name: uname(pickUser(storeManagers, 0)),
+        dispatch_id: DCH(0).id,
+        dispatch_code: DCH(0).code,
+        is_read: false,
+        date: D(4),
+      },
+      {
+        id: "nt-3",
+        type: "dispatch_validated",
+        title: "DCH-0004 validated",
+        message: `Dispatch DCH-0004 fully validated by ${uname(pickUser(storeManagers, 0))}.`,
+        user_id: pickUser(storeManagers, 0).id,
+        user_name: uname(pickUser(storeManagers, 0)),
+        dispatch_id: DCH(3).id,
+        dispatch_code: DCH(3).code,
+        is_read: true,
+        date: D(7),
+      },
+    ],
   };
 }
