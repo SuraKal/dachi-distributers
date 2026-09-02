@@ -422,7 +422,7 @@ export default function ProductDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Dispatches carrying this product ({dispatchRows.length})
           </h2>
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-xl border bg-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -506,7 +506,7 @@ export default function ProductDetail() {
               </span>
             </p>
           </div>
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-xl border bg-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -564,7 +564,7 @@ export default function ProductDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Stock history ({hist.length})
           </h2>
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-xl border bg-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>

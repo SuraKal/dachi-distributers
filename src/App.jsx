@@ -33,6 +33,7 @@ import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgetPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import { Navigate } from "react-router-dom";
+import InstallPrompt from "@/components/InstallPrompt";
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } =
@@ -199,6 +200,7 @@ function App() {
           <AuthenticatedApp />
         </Router>
         <Toaster />
+        <InstallPrompt />
       </QueryClientProvider>
     </AuthProvider>
   );

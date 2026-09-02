@@ -214,7 +214,7 @@ export default function DistributorDetail() {
       <pReturns.Pag />
 
       <h2 className="text-lg font-semibold mb-2">Disputes</h2>
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>

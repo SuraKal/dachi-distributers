@@ -652,7 +652,7 @@ export default function DispatchDetail() {
               to store managers automatically.
             </p>
           )}
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-xl border bg-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -747,7 +747,7 @@ export default function DispatchDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Linked Sales ({sales.length})
           </h2>
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-xl border bg-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -794,7 +794,7 @@ export default function DispatchDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Linked Returns ({returns.length})
           </h2>
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-xl border bg-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -837,7 +837,7 @@ export default function DispatchDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Linked Disputes ({disputes.length})
           </h2>
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-xl border bg-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -880,7 +880,7 @@ export default function DispatchDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Linked Group Movements ({groupMovements.length})
           </h2>
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-xl border bg-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -923,7 +923,7 @@ export default function DispatchDetail() {
           <h2 className="text-lg font-semibold mb-2">
             Linked Payments ({payments.length})
           </h2>
-          <div className="rounded-xl border bg-card">
+          <div className="rounded-xl border bg-card overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>

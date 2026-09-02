@@ -105,8 +105,12 @@ const auth = {
   loginViaPhonePassword: async (phone, password) => {
     const user = getUserByPhoneIncludeInvited(phone);
     if (!user) throwError("Invalid phone number or password", 401);
+    const normalized = normalizePhone(user.phone);
+    const stored = localStore.getUserPassword
+      ? localStore.getUserPassword(normalized)
+      : undefined;
     const expected =
-      SEED_CREDENTIALS[normalizePhone(user.phone)] || "password123";
+      stored || SEED_CREDENTIALS[normalized] || "password123";
     if (String(password) !== String(expected)) {
       throwError("Invalid phone number or password", 401);
     }
@@ -184,6 +188,26 @@ const auth = {
 
 // ---------------- users ----------------
 const users = {
+  createUser: async (phone, role, password, email) => {
+    const normalizedPhone = normalizePhone(phone);
+    if (!normalizedPhone) throwError("Phone number is required");
+    if (!password) throwError("Password is required");
+    const existing = getUserByPhoneIncludeInvited(normalizedPhone);
+    if (existing) {
+      throwError("User already exists");
+    }
+    const user = localStore.create("User", {
+      phone: normalizedPhone,
+      email: email || undefined,
+      full_name: "",
+      role: role || "sales_agent",
+      invited: false,
+      password,
+    });
+    // Record the password so loginViaPhonePassword can authenticate the user.
+    if (localStore.setUserPassword) localStore.setUserPassword(normalizedPhone, password);
+    return user;
+  },
   inviteUser: async (phone, role, email) => {
     const normalizedPhone = normalizePhone(phone);
     if (!normalizedPhone) throwError("Phone number is required");

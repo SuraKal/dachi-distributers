@@ -50,7 +50,6 @@ export default function Clients() {
       label: "Type",
       type: "select",
       options: [
-        { value: "individual", label: "Individual" },
         { value: "shop", label: "Shop" },
         { value: "supermarket", label: "Supermarket" },
       ],
@@ -143,7 +142,6 @@ export default function Clients() {
             key: "type",
             label: "Type",
             options: [
-              { value: "individual", label: "Individual" },
               { value: "shop", label: "Shop" },
               { value: "supermarket", label: "Supermarket" },
             ],

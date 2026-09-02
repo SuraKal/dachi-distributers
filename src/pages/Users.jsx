@@ -42,9 +42,11 @@ export default function Users() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteName, setInviteName] = useState("");
   const [invitePhone, setInvitePhone] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("sales_agent");
+  const [invitePassword, setInvitePassword] = useState("password123");
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -88,18 +90,20 @@ export default function Users() {
   const sendInvite = async () => {
     setSaving(true);
     try {
-      await base44.users.inviteUser(
+      await base44.users.createUser(
         invitePhone.trim(),
         inviteRole.trim(),
+        invitePassword.trim(),
         inviteEmail.trim() || undefined,
       );
       toast({
-        title: "Invite sent",
-        description: invitePhone,
+        title: "User created",
+        description: `${invitePhone} — password: ${invitePassword.trim()}`,
       });
       setInviteOpen(false);
       setInvitePhone("");
       setInviteEmail("");
+      setInvitePassword("password123");
       setTimeout(load, 1500);
     } catch (e) {
       toast({
@@ -122,14 +126,21 @@ export default function Users() {
         <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
           <DialogTrigger asChild>
             <Button>
-              <UserCog className="h-4 w-4" /> Invite User
+              <UserCog className="h-4 w-4" /> Create User
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Invite a new user</DialogTitle>
+              <DialogTitle>Create a new user</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
+              <div>
+                <Label>Full name</Label>
+                <input
+                  className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
+                  placeholder="e.g. Abebe Agent"
+                />
+              </div>
               <div>
                 <Label>Phone number</Label>
                 <input
@@ -149,7 +160,7 @@ export default function Users() {
                 />
               </div>
               <div>
-                <Label>Initial role (set after they register)</Label>
+                <Label>Role</Label>
                 <select
                   className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
                   value={inviteRole}
@@ -162,13 +173,26 @@ export default function Users() {
                   ))}
                 </select>
               </div>
+              <div>
+                <Label>Password</Label>
+                <input
+                  type="text"
+                  className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
+                  value={invitePassword}
+                  onChange={(e) => setInvitePassword(e.target.value)}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Default is <span className="font-mono">password123</span> —
+                  change it if you want.
+                </p>
+              </div>
             </div>
             <DialogFooter>
               <Button
                 onClick={sendInvite}
                 disabled={saving || !invitePhone.trim()}
               >
-                {saving ? "Sending…" : "Send invite"}
+                {saving ? "Creating…" : "Create user"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -196,13 +220,13 @@ export default function Users() {
         />
       </div>
 
-      <div className="rounded-xl border bg-card">
+      <div className="rounded-xl border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Phone</TableHead>
-              <TableHead className="w-44">Role</TableHead>
+              <TableHead>Role</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -239,7 +263,7 @@ export default function Users() {
                       value={u.role || "user"}
                       onChange={(e) => changeRole(u.id, e.target.value)}
                       disabled={u.id === user?.id}
-                      className="flex h-8 w-36 rounded-md border border-input bg-transparent px-2 text-sm disabled:opacity-60"
+                      className="flex h-8 w-full max-w-[10rem] rounded-md border border-input bg-transparent px-2 text-sm disabled:opacity-60"
                     >
                       {roles.map((r) => (
                         <option key={r} value={r}>

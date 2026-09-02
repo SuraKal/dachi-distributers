@@ -108,7 +108,7 @@ const navItems = [
   { label: "Users & Roles", path: "/users", icon: UserCog, roles: ["admin"] },
 ];
 
-const PRIMARY_NAV_KEYS = ["/", "/clients", "/sales", "/dispatch"];
+const PRIMARY_NAV_KEYS = ["/", "/sales", "/dispatch", "/returns"];
 
 const BadgePill = ({ count }) => {
   if (!count || count <= 0) return null;
@@ -395,7 +395,7 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-4 lg:px-8 lg:py-6">
+        <main className="flex-1 px-4 py-4 pb-28 lg:px-8 lg:py-6 lg:pb-6">
           <div
             key={location.pathname}
             className="mx-auto w-full max-w-7xl animate-page-in"

@@ -4,6 +4,7 @@
 import { buildSeedData } from "./seedData";
 
 const STORAGE_KEY = "distributor_local_db_v1";
+const CREDENTIALS_KEY = "distributor_credentials_v1";
 const VERSION = 16;
 
 let db = null;
@@ -102,6 +103,28 @@ function entityExists(name) {
   }
 }
 
+function getCredentials() {
+  const s = storage();
+  if (!s) return {};
+  try {
+    const raw = s.getItem(CREDENTIALS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function setCredentials(map) {
+  const s = storage();
+  if (s) {
+    try {
+      s.setItem(CREDENTIALS_KEY, JSON.stringify(map || {}));
+    } catch (e) {
+      /* ignore */
+    }
+  }
+}
+
 export const localStore = {
   list(entityName, sortField, limit) {
     load();
@@ -188,5 +211,15 @@ export const localStore = {
     db[entityName] = (db[entityName] || []).filter((r) => r.id !== id);
     persist();
     return true;
+  },
+
+  setUserPassword(phone, password) {
+    const map = getCredentials();
+    map[phone] = password;
+    setCredentials(map);
+  },
+
+  getUserPassword(phone) {
+    return getCredentials()[phone];
   },
 };
