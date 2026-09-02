@@ -15,6 +15,9 @@ import {
   ArrowLeftRight,
   Undo2,
   Scale,
+  Plus,
+  Search,
+  ClipboardList,
 } from "lucide-react";
 
 const roleLabels = {
@@ -212,6 +215,51 @@ export default function Dashboard() {
 
   const cards = allCards.filter((c) => c.roles.includes(role));
 
+  const quickActions = [
+    {
+      label: "Record Sale",
+      hint: "Create a sale & get client approval",
+      icon: ShoppingCart,
+      to: "/sales",
+      roles: ["admin", "owner", "sales_manager", "sales_agent"],
+    },
+    {
+      label: "New Dispatch",
+      hint: "Send products to a team or distributor",
+      icon: Plus,
+      to: "/dispatch",
+      roles: ["admin", "owner", "store_manager"],
+    },
+    {
+      label: "Active Dispatches",
+      hint: "Active, open dispatches",
+      icon: Truck,
+      to: "/dispatch",
+      roles: [
+        "admin",
+        "owner",
+        "sales_manager",
+        "sales_agent",
+        "store_manager",
+      ],
+    },
+    {
+      label: "Search Dispatches",
+      hint: "Find any dispatch by code or product",
+      icon: Search,
+      to: "/dispatch",
+      roles: ["store_manager"],
+    },
+    {
+      label: "Daily Report",
+      hint: "Submit today's sales totals",
+      icon: ClipboardList,
+      to: "/daily-reports",
+      roles: ["sales_agent"],
+    },
+  ];
+  const quick = quickActions.filter((a) => a.roles.includes(role));
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
@@ -236,6 +284,32 @@ export default function Dashboard() {
           </p>
         </div>
       </div>
+
+      {quick.length > 0 && (
+        <div className="mb-6">
+          <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
+            Quick actions
+          </h3>
+          <div className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+            {quick.map((a) => {
+              const Icon = a.icon;
+              return (
+                <Link
+                  key={a.label}
+                  to={a.to}
+                  className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-shadow hover:shadow-md"
+                >
+                  <Icon className="h-5 w-5 text-primary" />
+                  <div>
+                    <p className="text-sm font-medium">{a.label}</p>
+                    <p className="text-xs text-muted-foreground">{a.hint}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => {

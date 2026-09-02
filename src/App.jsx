@@ -11,6 +11,7 @@ import Layout from "@/components/Layout";
 import Dashboard from "@/pages/Dashboard";
 import Suppliers from "@/pages/Suppliers";
 import Products from "@/pages/Products";
+import ProductDetail from "@/pages/ProductDetail";
 import Clients from "@/pages/Clients";
 import IndividualDistributors from "@/pages/IndividualDistributors";
 import GoodsReceipts from "@/pages/GoodsReceipts";
@@ -88,6 +89,14 @@ const AuthenticatedApp = () => {
             element={
               <RoleRoute roles={["admin", "owner", "sales_manager", "store_manager"]}>
                 <Products />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/product/:id"
+            element={
+              <RoleRoute roles={["admin", "owner", "sales_manager", "store_manager"]}>
+                <ProductDetail />
               </RoleRoute>
             }
           />

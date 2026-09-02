@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import FileInput from "@/components/FileInput";
 import { Image } from "@/components/ui/image";
+import { Link } from "react-router-dom";
 import { Plus, Pencil, Boxes, History, Package } from "lucide-react";
 import usePagination, {
   matchesQuery,
@@ -285,22 +286,28 @@ export default function Products() {
               key={r.id}
               className="overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
             >
-              <div className="relative aspect-square w-full bg-muted">
-                {r.image_url ? (
-                  <Image
-                    src={r.image_url}
-                    alt={r.name}
-                    fittingType="cover"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-muted">
-                    <Package className="h-10 w-10 text-muted-foreground" />
-                  </div>
-                )}
-              </div>
+              <Link to={`/product/${r.id}`}>
+                <div className="relative aspect-square w-full bg-muted">
+                  {r.image_url ? (
+                    <Image
+                      src={r.image_url}
+                      alt={r.name}
+                      fittingType="cover"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-muted">
+                      <Package className="h-10 w-10 text-muted-foreground" />
+                    </div>
+                  )}
+                </div>
+              </Link>
               <div className="p-3">
-                <p className="truncate font-medium">{r.name}</p>
+                <Link to={`/product/${r.id}`}>
+                  <p className="truncate font-medium hover:text-primary hover:underline">
+                    {r.name}
+                  </p>
+                </Link>
                 <p className="text-xs text-muted-foreground">
                   {r.sku || "—"} · {unitLabel(r)}
                 </p>
@@ -315,7 +322,10 @@ export default function Products() {
                 <div className="mt-2 flex items-center justify-between">
                   <p className="text-xs">
                     <span className="text-muted-foreground">Available stock </span>
-                    <b className="text-emerald-700">{r.stock_quantity || 0}</b>
+                    <b className="text-emerald-700">
+                      {r.stock_quantity || 0}
+                      {unitLabel(r) ? ` × ${unitLabel(r)}` : ""}
+                    </b>
                   </p>
                   <div className="flex gap-1">
                     <button
@@ -341,14 +351,20 @@ export default function Products() {
                     </button>
                   </div>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center justify-between text-xs text-muted-foreground">
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span>
                     <span className="text-muted-foreground">Dispatched </span>
-                    <b className="text-amber-700">{dispQty[r.id] || 0}</b>
+                    <b className="text-amber-700">
+                      {dispQty[r.id] || 0}
+                      {unitLabel(r) ? ` × ${unitLabel(r)}` : ""}
+                    </b>
                   </span>
                   <span>
                     <span className="text-muted-foreground">Sold </span>
-                    <b className="text-sky-700">{soldQty[r.id] || 0}</b>
+                    <b className="text-sky-700">
+                      {soldQty[r.id] || 0}
+                      {unitLabel(r) ? ` × ${unitLabel(r)}` : ""}
+                    </b>
                   </span>
                 </div>
               </div>
