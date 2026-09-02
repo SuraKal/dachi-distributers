@@ -16,7 +16,6 @@ import {
   Scale,
   Plus,
   Search,
-  ClipboardList,
 } from "lucide-react";
 
 const roleLabels = {
@@ -261,13 +260,6 @@ export default function Dashboard() {
       icon: Search,
       to: "/dispatch",
       roles: ["store_manager"],
-    },
-    {
-      label: "Daily Report",
-      hint: "Submit today's sales totals",
-      icon: ClipboardList,
-      to: "/daily-reports",
-      roles: ["sales_agent"],
     },
   ];
   const quick = quickActions.filter((a) => a.roles.includes(role));

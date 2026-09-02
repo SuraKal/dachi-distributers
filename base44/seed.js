@@ -1054,53 +1054,6 @@ module.exports = async function seed(base44) {
     },
   ]);
 
-  // --- daily reports ---
-  await base44.entities.DailyReport.bulkCreate([
-    {
-      agent_id: (pickUser(agents, 0) || {}).id || "",
-      agent_name: uname(pickUser(agents, 0)),
-      report_date: D(1),
-      summary:
-        "Covered Addis Mini Mart and Merkato Supermarket. Rice and water moving fast.",
-      sales_count: 2,
-      total_cash: 100000,
-      total_credit: 51000,
-      total_transfer: 0,
-      status: "approved",
-      dispatch_id: DCH(0).id,
-      dispatch_code: DCH(0).code,
-      manager_name: uname(pickUser(managers, 0)),
-      approved_date: D(1),
-    },
-    {
-      agent_id: (pickUser(agents, 1) || {}).id || "",
-      agent_name: uname(pickUser(agents, 1)),
-      report_date: D(0),
-      summary: "Oil transfer sale confirmed; sugar sale pending confirmation.",
-      sales_count: 2,
-      total_cash: 0,
-      total_credit: 0,
-      total_transfer: P(1).selling_price * 8 + P(2).selling_price * 5,
-      status: "submitted",
-      dispatch_id: DCH(1).id,
-      dispatch_code: DCH(1).code,
-    },
-    {
-      agent_id: (pickUser(agents, 2) || {}).id || "",
-      agent_name: uname(pickUser(agents, 2)),
-      report_date: D(0),
-      summary: "Soap pack sale via transfer; flour combo pending.",
-      sales_count: 2,
-      total_cash: 30000,
-      total_credit: 36000,
-      total_transfer: 0,
-      status: "forwarded",
-      dispatch_id: DCH(2).id,
-      dispatch_code: DCH(2).code,
-      manager_name: uname(pickUser(managers, 0)),
-    },
-  ]);
-
   // --- notifications (in-app alerts for store managers) ---
   const notifyName = storePick ? uname(storePick) : uname(pickUser(admins, 0));
   const notifyId = storePick ? (storePick || {}).id : (pickUser(admins, 0) || {}).id;

@@ -18,7 +18,6 @@ export function useNavBadges(user, refreshKey) {
           payments,
           clients,
           sales,
-          reports,
           disputes,
         ] = await Promise.all([
           base44.entities.Dispatch.list("-created_date", 500).catch(
@@ -32,9 +31,6 @@ export function useNavBadges(user, refreshKey) {
             () => [],
           ),
           base44.entities.Sale.list("-created_date", 500).catch(() => []),
-          base44.entities.DailyReport.list("-report_date", 300).catch(
-            () => [],
-          ),
           base44.entities.Dispute.list("-created_date", 200).catch(() => []),
         ]);
 
@@ -82,28 +78,6 @@ export function useNavBadges(user, refreshKey) {
           (s) => s.transfer_status === "pending",
         ).length;
 
-        // Daily Reports: submitted reports awaiting the sales manager's
-        // approval, scoped to their dispatches/agents like the page.
-        let pendingReports = reports.filter((r) => r.status === "submitted");
-        if (role === "sales_manager") {
-          const myDis = dispatches.filter((d) => d.manager_id === user.id);
-          const myCodes = new Set(
-            myDis.map((d) => d.code).filter(Boolean),
-          );
-          const myAgents = new Set(
-            myDis
-              .flatMap((d) => (d.agent_ids || "").split(","))
-              .filter(Boolean),
-          );
-          pendingReports = pendingReports.filter(
-            (r) =>
-              (r.dispatch_code && myCodes.has(r.dispatch_code)) ||
-              (!r.dispatch_code && myAgents.has(r.agent_id)),
-          );
-        } else {
-          pendingReports = [];
-        }
-
         // Disputes: open disputes awaiting resolution (admin/owner).
         const disputeCount =
           ["admin", "owner"].includes(role)
@@ -116,8 +90,6 @@ export function useNavBadges(user, refreshKey) {
         if (paymentCount > 0) next["/client-payments"] = paymentCount;
         if (clientCount > 0) next["/clients"] = clientCount;
         if (saleCount > 0) next["/sales"] = saleCount;
-        if (pendingReports.length > 0)
-          next["/daily-reports"] = pendingReports.length;
         if (disputeCount > 0) next["/disputes"] = disputeCount;
 
         if (!cancelled) setBadges(next);

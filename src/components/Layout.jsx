@@ -15,7 +15,6 @@ import {
   Store,
   Boxes,
   UserCog,
-  ClipboardList,
   Banknote,
   Layers,
   Send,
@@ -105,12 +104,6 @@ const navItems = [
     path: "/disputes",
     icon: Scale,
     roles: ["admin", "owner"],
-  },
-  {
-    label: "Daily Reports",
-    path: "/daily-reports",
-    icon: ClipboardList,
-    roles: allRoles,
   },
   { label: "Users & Roles", path: "/users", icon: UserCog, roles: ["admin"] },
 ];

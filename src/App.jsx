@@ -20,7 +20,6 @@ import Returns from "@/pages/Returns";
 import ClientPayments from "@/pages/ClientPayments";
 import Disputes from "@/pages/Disputes";
 import Users from "@/pages/Users";
-import DailyReports from "@/pages/DailyReports";
 import SupplierPayments from "@/pages/SupplierPayments";
 import ClientDetail from "@/pages/ClientDetail";
 import DistributorDetail from "@/pages/DistributorDetail";
@@ -152,7 +151,6 @@ const AuthenticatedApp = () => {
               </RoleRoute>
             }
           />
-          <Route path="/daily-reports" element={<DailyReports />} />
           <Route
             path="/supplier-payments"
             element={

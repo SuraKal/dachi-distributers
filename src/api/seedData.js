@@ -431,11 +431,6 @@ export function buildSeedData() {
       { id: "dsp-2", code: "DSP-0002", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, sale_id: sales[4].id, client_id: C(4).id, client_name: C(4).name, reason: "Transfer proof not accepted by client", status: "open", date: D(1) },
       { id: "dsp-3", code: "DSP-0003", sale_id: sales[0].id, client_id: C(0).id, client_name: C(0).name, reason: "Pricing discrepancy on invoice", status: "resolved", resolution: "Corrected invoice and credited 5,000", date: D(8) },
     ],
-    DailyReport: [
-      { id: "dr-1", agent_id: pickUser(agents, 0).id, agent_name: uname(pickUser(agents, 0)), report_date: D(1), summary: `Covered Addis Mini Mart and Merkato Supermarket. ${P(0).name} and ${P(4).name} moving fast.`, sales_count: 2, total_cash: 94500, total_credit: 94500, total_transfer: 0, status: "approved", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, manager_name: uname(pickUser(managers, 0)), approved_date: D(1) },
-      { id: "dr-2", agent_id: pickUser(agents, 1).id, agent_name: uname(pickUser(agents, 1)), report_date: D(0), summary: `${P(1).name} transfer sale confirmed; ${P(2).name} sale pending confirmation.`, sales_count: 2, total_cash: 0, total_credit: 0, total_transfer: P(1).selling_price * 8 + P(2).selling_price * 5, status: "submitted", dispatch_id: DCH(1).id, dispatch_code: DCH(1).code },
-      { id: "dr-3", agent_id: pickUser(agents, 2).id, agent_name: uname(pickUser(agents, 2)), report_date: D(0), summary: `${P(5).name} pack sale via transfer; ${P(3).name} combo pending.`, sales_count: 2, total_cash: Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), total_credit: (P(3).selling_price * 8 + P(5).selling_price * 2) - Math.round((P(3).selling_price * 8 + P(5).selling_price * 2) / 2), total_transfer: 0, status: "forwarded", dispatch_id: DCH(2).id, dispatch_code: DCH(2).code, manager_name: uname(pickUser(managers, 0)) },
-    ],
     Dispatch: dispatches,
     DispatchItem: dispatchItems,
     Notification: [

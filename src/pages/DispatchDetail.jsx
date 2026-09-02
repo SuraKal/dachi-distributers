@@ -63,7 +63,6 @@ export default function DispatchDetail() {
   const [sales, setSales] = useState([]);
   const [returns, setReturns] = useState([]);
   const [disputes, setDisputes] = useState([]);
-  const [reports, setReports] = useState([]);
   const [groupMovements, setGroupMovements] = useState([]);
   const [payments, setPayments] = useState([]);
   const [saleItems, setSaleItems] = useState([]);
@@ -73,7 +72,6 @@ export default function DispatchDetail() {
   const pSales = usePagination(sales);
   const pReturns = usePagination(returns);
   const pDisputes = usePagination(disputes);
-  const pReports = usePagination(reports);
   const pGroupMovements = usePagination(groupMovements);
   const pPayments = usePagination(payments);
 
@@ -91,11 +89,10 @@ export default function DispatchDetail() {
         [...(a || []), ...(b || [])].forEach((r) => map.set(r.id, r));
         return [...map.values()];
       };
-      const [s, r, dis, rep, gt, cp, userList] = await Promise.all([
+      const [s, r, dis, gt, cp, userList] = await Promise.all([
         Promise.all([byId("Sale"), byCode("Sale")]),
         Promise.all([byId("Return"), byCode("Return")]),
         Promise.all([byId("Dispute"), byCode("Dispute")]),
-        Promise.all([byId("DailyReport"), byCode("DailyReport")]),
         Promise.all([byId("GroupTransfer"), byCode("GroupTransfer")]),
         Promise.all([byId("ClientPayment"), byCode("ClientPayment")]),
         base44.entities.User.list().catch(() => []),
@@ -118,7 +115,6 @@ export default function DispatchDetail() {
       setSales(merge(s[0], s[1]));
       setReturns(merge(r[0], r[1]));
       setDisputes(merge(dis[0], dis[1]));
-      setReports(merge(rep[0], rep[1]));
       setGroupMovements(merge(gt[0], gt[1]));
       setPayments(merge(cp[0], cp[1]));
       setSaleItems(saleItems);
@@ -253,7 +249,6 @@ export default function DispatchDetail() {
     { key: "sales", label: "Linked sales", count: sales.length },
     { key: "returns", label: "Returns", count: returns.length },
     { key: "disputes", label: "Disputes", count: disputes.length },
-    { key: "reports", label: "Reports", count: reports.length },
     { key: "groups", label: "Group movements", count: groupMovements.length },
     { key: "payments", label: "Payments", count: payments.length },
   ];
@@ -879,55 +874,6 @@ export default function DispatchDetail() {
             </Table>
           </div>
           <pDisputes.Pag />
-        </section>
-
-        <section className={tab === "reports" ? "" : "hidden"}>
-          <h2 className="text-lg font-semibold mb-2">
-            Linked Reports ({reports.length})
-          </h2>
-          <div className="rounded-xl border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Agent</TableHead>
-                  <TableHead>Sales</TableHead>
-                  <TableHead>Cash</TableHead>
-                  <TableHead>Credit</TableHead>
-                  <TableHead>Transfer</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <LinkedList
-                  loading={loading}
-                  rows={reports}
-                  pageItems={pReports.pageItems}
-                  colSpan={7}
-                  emptyText="No reports linked to this dispatch."
-                >
-                  {(r) => (
-                    <TableRow key={r.id}>
-                      <TableCell>{r.report_date}</TableCell>
-                      <TableCell className="font-medium">
-                        {r.agent_name}
-                      </TableCell>
-                      <TableCell>{r.sales_count || 0}</TableCell>
-                      <TableCell>{(r.total_cash || 0).toLocaleString()}</TableCell>
-                      <TableCell>
-                        {(r.total_credit || 0).toLocaleString()}
-                      </TableCell>
-                      <TableCell>
-                        {(r.total_transfer || 0).toLocaleString()}
-                      </TableCell>
-                      <TableCell>{r.status}</TableCell>
-                    </TableRow>
-                  )}
-                </LinkedList>
-              </TableBody>
-            </Table>
-          </div>
-          <pReports.Pag />
         </section>
 
         <section className={tab === "groups" ? "" : "hidden"}>
