@@ -370,13 +370,6 @@ export default function Dispatch() {
             <h1 className="text-2xl font-semibold tracking-tight">
               Dispatch Management
             </h1>
-            <p className="text-sm text-muted-foreground">
-              In-house dispatches send products to a sales team (manager +
-              agents); individual dispatches go to one distributor. Store
-              managers and admins create, validate and close dispatches. The
-              dispatch code is the source of truth for sales, returns,
-              disputes, reports, group movements and payments.
-            </p>
           </div>
         </div>
         {canCreate && (

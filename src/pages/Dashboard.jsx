@@ -4,7 +4,6 @@ import { useAuth } from "@/lib/AuthContext";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import BestSellersCarousel from "@/components/BestSellersCarousel";
-import BackButton from "@/components/BackButton";
 import {
   Truck,
   Package,
@@ -288,10 +287,7 @@ export default function Dashboard() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
         <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
           {roleLabels[role] || role}
         </span>

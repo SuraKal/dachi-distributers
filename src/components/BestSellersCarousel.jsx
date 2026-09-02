@@ -4,11 +4,11 @@ import { Package, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const PALETTES = [
-  "from-sky-600 via-blue-700 to-indigo-900",
-  "from-amber-500 via-orange-600 to-orange-900",
-  "from-emerald-600 via-teal-700 to-cyan-900",
-  "from-rose-600 via-pink-700 to-fuchsia-900",
-  "from-violet-600 via-purple-700 to-indigo-900",
+  "from-sky-500 via-blue-600 to-indigo-800",
+  "from-amber-500 via-orange-600 to-rose-800",
+  "from-emerald-500 via-teal-600 to-cyan-800",
+  "from-rose-500 via-pink-600 to-fuchsia-800",
+  "from-violet-500 via-purple-600 to-indigo-800",
 ];
 
 const unitLabel = (p) =>
@@ -61,7 +61,7 @@ export default function BestSellersCarousel({ items = [] }) {
             >
               <div className="flex h-full w-full">
                 <div className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-8">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur sm:text-xs">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur sm:text-xs">
                     <TrendingUp className="h-3 w-3" />
                     BEST SELLER · #{item.rank}
                   </span>
@@ -92,22 +92,22 @@ export default function BestSellersCarousel({ items = [] }) {
                   </div>
                 </div>
 
-                <div className="flex w-[46%] flex-col items-center justify-center gap-2 border-l border-white/10 p-3 sm:w-[45%] sm:gap-3 sm:p-5">
-                  <h3 className="w-full truncate text-center text-sm font-semibold text-white sm:text-lg">
-                    {p.name}
-                  </h3>
-                  <div className="flex min-h-0 flex-1 w-full items-center justify-center">
+                <div className="flex w-[50%] min-w-0 flex-col border-l border-white/10 p-2 sm:p-3">
+                  <div className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-xl bg-white">
                     {p.image_url ? (
                       <Image
                         src={p.image_url}
                         alt={p.name}
                         fittingType="contain"
-                        className="max-h-full max-w-full"
+                        className="max-h-full max-w-full px-2"
                       />
                     ) : (
-                      <Package className="h-12 w-12 text-white/60 sm:h-20 sm:w-20" />
+                      <Package className="h-12 w-12 text-slate-300 sm:h-20 sm:w-20" />
                     )}
                   </div>
+                  <h3 className="mt-2 w-full truncate text-center text-sm font-semibold text-white sm:text-base lg:text-lg">
+                    {p.name}
+                  </h3>
                 </div>
               </div>
             </div>
