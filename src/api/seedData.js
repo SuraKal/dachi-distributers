@@ -161,16 +161,16 @@ export function buildSeedData() {
     {
       id: "dch-1", code: "DCH-0001", from: pickUser(admins, 0), from_type: "admin",
       manager: managers[0], agentList: grpAgents,
-      items: [{ p: P(0), qty: 80 }, { p: P(1), qty: 60 }],
+      items: [{ p: P(0), qty: 150 }, { p: P(1), qty: 120 }],
       payment_method: "cash", date: D(16),
       status: "accepted", note: `${P(0).name} & ${P(1).name} for northern route`,
     },
     {
       id: "dch-2", code: "DCH-0002", from: pickUser(storeManagers, 0), from_type: "store_manager",
       manager: managers[0], agentList: [agents[2]],
-      items: [{ p: P(2), qty: 100 }, { p: P(4), qty: 60 }],
+      items: [{ p: P(2), qty: 200 }, { p: P(3), qty: 120 }, { p: P(4), qty: 100 }],
       payment_method: "credit", date: D(14),
-      status: "accepted", note: `${P(2).name} & ${P(4).name} campaign on credit`,
+      status: "accepted", note: `${P(2).name}, ${P(3).name} & ${P(4).name} campaign on credit`,
     },
     {
       id: "dch-3", code: "DCH-0003", from: pickUser(admins, 0), from_type: "admin",
@@ -270,14 +270,14 @@ export function buildSeedData() {
   );
 
   const salesData = [
-    { code: "SAL-0001", seller: pickUser(agents, 0), client: C(0), items: [{ p: P(0), qty: 10, price: P(0).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "confirmed", tStatus: "none", date: D(12) },
-    { code: "SAL-0002", seller: pickUser(agents, 1), client: C(1), items: [{ p: P(1), qty: 8, price: P(1).selling_price }, { p: P(2), qty: 5, price: P(2).selling_price }], share: { transfer: 1 }, conf: "confirmed", tStatus: "confirmed", date: D(10) },
-    { code: "SAL-0003", seller: pickUser(agents, 1), client: C(3), items: [{ p: P(2), qty: 20, price: P(2).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "pending", tStatus: "none", date: D(7) },
-    { code: "SAL-0004", seller: pickUser(agents, 0), client: C(2), items: [{ p: P(3), qty: 4, price: P(3).selling_price }], share: { credit: 1 }, conf: "confirmed", tStatus: "none", date: D(6) },
-    { code: "SAL-0005", seller: pickUser(agents, 2), client: C(4), items: [{ p: P(5), qty: 6, price: P(5).selling_price }], share: { transfer: 1 }, conf: "pending", tStatus: "pending", date: D(2) },
-    { code: "SAL-0006", seller: pickUser(agents, 0), client: C(1), items: [{ p: P(0), qty: 12, price: P(0).selling_price }, { p: P(4), qty: 3, price: P(4).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "confirmed", tStatus: "none", date: D(1) },
-    { code: "SAL-0007", seller: pickUser(agents, 1), client: C(0), items: [{ p: P(1), qty: 10, price: P(1).selling_price }], share: { transfer: 1 }, conf: "confirmed", tStatus: "confirmed", date: D(0) },
-    { code: "SAL-0008", seller: pickUser(agents, 2), client: C(3), items: [{ p: P(3), qty: 8, price: P(3).selling_price }, { p: P(5), qty: 2, price: P(5).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "pending", tStatus: "none", date: D(0) },
+    { code: "SAL-0001", seller: pickUser(agents, 0), client: C(0), items: [{ p: P(0), qty: 70, price: P(0).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "confirmed", tStatus: "none", date: D(12) },
+    { code: "SAL-0002", seller: pickUser(agents, 1), client: C(1), items: [{ p: P(1), qty: 30, price: P(1).selling_price }, { p: P(2), qty: 25, price: P(2).selling_price }], share: { transfer: 1 }, conf: "confirmed", tStatus: "confirmed", date: D(10) },
+    { code: "SAL-0003", seller: pickUser(agents, 1), client: C(3), items: [{ p: P(2), qty: 40, price: P(2).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "pending", tStatus: "none", date: D(7) },
+    { code: "SAL-0004", seller: pickUser(agents, 0), client: C(2), items: [{ p: P(3), qty: 25, price: P(3).selling_price }], share: { credit: 1 }, conf: "confirmed", tStatus: "none", date: D(6) },
+    { code: "SAL-0005", seller: pickUser(agents, 2), client: C(4), items: [{ p: P(4), qty: 30, price: P(4).selling_price }], share: { transfer: 1 }, conf: "pending", tStatus: "pending", date: D(2) },
+    { code: "SAL-0006", seller: pickUser(agents, 0), client: C(1), items: [{ p: P(0), qty: 30, price: P(0).selling_price }, { p: P(4), qty: 20, price: P(4).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "confirmed", tStatus: "none", date: D(1) },
+    { code: "SAL-0007", seller: pickUser(agents, 1), client: C(0), items: [{ p: P(1), qty: 25, price: P(1).selling_price }], share: { transfer: 1 }, conf: "confirmed", tStatus: "confirmed", date: D(0) },
+    { code: "SAL-0008", seller: pickUser(agents, 2), client: C(3), items: [{ p: P(3), qty: 20, price: P(3).selling_price }, { p: P(4), qty: 15, price: P(4).selling_price }], share: { cash: 0.5, credit: 0.5 }, conf: "pending", tStatus: "none", date: D(0) },
   ];
 
   const dispatchRef = [

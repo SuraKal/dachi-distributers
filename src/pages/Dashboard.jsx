@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
+import BestSellersCarousel from "@/components/BestSellersCarousel";
 import BackButton from "@/components/BackButton";
 import {
   Truck,
@@ -51,6 +52,7 @@ export default function Dashboard() {
     returns: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [best, setBest] = useState([]);
 
   useEffect(() => {
     (async () => {
@@ -65,6 +67,7 @@ export default function Dashboard() {
           receipts,
           transfers,
           returns,
+          saleItems,
         ] = await Promise.all([
           base44.entities.Supplier.list(),
           base44.entities.Product.list(),
@@ -75,7 +78,29 @@ export default function Dashboard() {
           base44.entities.GoodsReceipt.list("-created_date", 200),
           base44.entities.StockTransfer.list("-created_date", 200),
           base44.entities.Return.list("-created_date", 200),
+          base44.entities.SaleItem.list("-created_date", 2000).catch(() => []),
         ]);
+
+        const confirmedSaleIds = new Set(
+          (sales || [])
+            .filter((s) => s.confirmation_status === "confirmed")
+            .map((s) => s.id),
+        );
+        const soldByProduct = {};
+        (saleItems || [])
+          .filter((si) => confirmedSaleIds.has(si.sale_id))
+          .forEach((si) => {
+            soldByProduct[si.product_id] =
+              (soldByProduct[si.product_id] || 0) + (si.quantity || 0);
+          });
+        setBest(
+          productList
+            .map((p) => ({ p, sold: soldByProduct[p.id] || 0 }))
+            .filter((x) => x.sold > 0)
+            .sort((a, b) => b.sold - a.sold)
+            .slice(0, 5)
+            .map((x, i) => ({ ...x, rank: i + 1 })),
+        );
 
         const mySales =
           role === "sales_agent"
@@ -272,18 +297,22 @@ export default function Dashboard() {
         </span>
       </div>
 
-      <div className="relative mb-6 overflow-hidden rounded-2xl border h-40">
-        <Image src={HERO} fittingType="fill" className="h-full w-full" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-transparent" />
-        <div className="absolute bottom-4 left-6 text-white">
-          <h2 className="text-xl font-semibold">
-            Welcome back{user?.full_name ? `, ${user.full_name}` : ""}
-          </h2>
-          <p className="text-sm text-white/80">
-            Your distribution operations at a glance
-          </p>
+      {best.length > 0 ? (
+        <BestSellersCarousel items={best} />
+      ) : (
+        <div className="relative mb-6 overflow-hidden rounded-2xl border h-40">
+          <Image src={HERO} fittingType="fill" className="h-full w-full" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-transparent" />
+          <div className="absolute bottom-4 left-6 text-white">
+            <h2 className="text-xl font-semibold">
+              Welcome back{user?.full_name ? `, ${user.full_name}` : ""}
+            </h2>
+            <p className="text-sm text-white/80">
+              Your distribution operations at a glance
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       {quick.length > 0 && (
         <div className="mb-6">
