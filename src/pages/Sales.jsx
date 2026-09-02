@@ -53,7 +53,7 @@ export default function Sales() {
   const canRecord = ["admin", "owner", "sales_manager", "sales_agent"].includes(role);
   const canConfirm = ["admin", "owner", "store_manager"].includes(role);
   const canRecordForDistributor = ["admin", "owner"].includes(role);
-  const seesAllDispatches = ["admin", "owner", "store_manager"].includes(role);
+  const seesAllDispatches = ["admin", "owner"].includes(role);
   const blankForm = () => ({
     seller_type: isAgent ? "agent" : "",
     seller_name: isAgent ? myName : "",
@@ -143,7 +143,9 @@ export default function Sales() {
         ? dis.filter((x) => (x.agent_ids || "").split(",").includes(user.id))
         : isManager
           ? dis.filter((x) => x.manager_id === user.id)
-          : dis,
+          : role === "store_manager"
+            ? dis.filter((x) => x.from_user_id === user.id)
+            : dis,
     );
     setLoading(false);
   };
@@ -165,6 +167,7 @@ export default function Sales() {
 
   const canSeeDispatch = (x) =>
     seesAllDispatches ||
+    (role === "store_manager" && x.from_user_id === user.id) ||
     (isManager && x.manager_id === user.id) ||
     (isAgent && (x.agent_ids || "").split(",").includes(user.id));
 
@@ -181,6 +184,19 @@ export default function Sales() {
     }
     return map;
   }, [dispatchItems]);
+
+  const dispatchAgents = useMemo(() => {
+    if (!form.dispatch_id) return agents;
+    const d = dispatches.find((x) => x.id === form.dispatch_id);
+    const ids = (d?.agent_ids || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const list = ids.length
+      ? agents.filter((a) => ids.includes(a.id))
+      : [];
+    return list.length ? list : agents;
+  }, [form.dispatch_id, dispatches, agents]);
 
   const selectedAvailability = useMemo(() => {
     const did = form.dispatch_id;
@@ -289,6 +305,14 @@ export default function Sales() {
   const isDistributorSale = form.seller_type === "individual_distributor";
 
   const computeDraft = () => {
+    if (role === "store_manager" && !form.dispatch_id) {
+      toast({
+        title: "Select one of your dispatches first",
+        description: "Dispatch, products and seller are all derived from the dispatch you choose.",
+        variant: "destructive",
+      });
+      return null;
+    }
     if (!isDistributorSale && !form.client_id) {
       toast({ title: "Select a client", variant: "destructive" });
       return null;
@@ -677,6 +701,44 @@ export default function Sales() {
           </DialogHeader>
           {step === 1 && (
           <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
+            <div className="grid gap-1.5">
+              <Label>Dispatch {!isAgent && isManager ? "" : "(required)"}</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.dispatch_id}
+                disabled={!!lockedDispatch}
+                onChange={(e) => {
+                  const x = dispatches.find(
+                    (d) => d.id === e.target.value,
+                  );
+                  setForm({
+                    ...form,
+                    dispatch_id: e.target.value,
+                    dispatch_code: x?.code || "",
+                    seller_name:
+                      form.seller_type === "agent" ? "" : form.seller_name,
+                    items: [],
+                  });
+                }}
+              >
+                <option value="">
+                  {lockedDispatch
+                    ? "Dispatch locked for this sale"
+                    : "Select dispatch"}
+                </option>
+                {usableDispatches.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.code} — {x.product_name}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">
+                {lockedDispatch
+                  ? "Dispatch locked — this sale is recorded inside the selected dispatch."
+                  : "Only dispatches you're assigned to (still open) are listed. Products are locked to the chosen dispatch."}
+              </p>
+            </div>
+
             {!isAgent && (
               <>
                 <div className="grid gap-1.5">
@@ -717,8 +779,8 @@ export default function Sales() {
                         setForm({ ...form, seller_name: e.target.value })
                       }
                     >
-                      <option value="">Select agent</option>
-                      {agents.map((a) => (
+                      <option value="">{form.dispatch_id ? "Select agent from this dispatch" : "Select agent"}</option>
+                      {dispatchAgents.map((a) => (
                         <option key={a.id} value={a.full_name || a.phone}>
                           {a.full_name || a.phone}
                         </option>
@@ -769,45 +831,6 @@ export default function Sales() {
                   </option>
                 ))}
               </select>
-            </div>
-
-            <div className="grid gap-1.5">
-              <Label>Dispatch</Label>
-              <select
-                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                value={form.dispatch_id}
-                disabled={!!lockedDispatch}
-                onChange={(e) => {
-                  const x = dispatches.find(
-                    (d) => d.id === e.target.value,
-                  );
-                  setForm({
-                    ...form,
-                    dispatch_id: e.target.value,
-                    dispatch_code: x?.code || "",
-                    items: [],
-                  });
-                  if (e.target.value) {
-                    toast({
-                      title: "Products locked to this dispatch",
-                      description:
-                        "You can only sell products carried on the selected dispatch, up to the stock left on it.",
-                    });
-                  }
-                }}
-              >
-                <option value="">No dispatch</option>
-                {usableDispatches.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.code} — {x.product_name}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-muted-foreground">
-                {lockedDispatch
-                  ? "Dispatch locked — this sale is recorded inside the selected dispatch."
-                  : "Only market dispatches you're assigned to (and that are still open) are listed."}
-              </p>
             </div>
 
             <div>

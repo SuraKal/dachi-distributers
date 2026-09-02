@@ -154,8 +154,6 @@ export function buildSeedData() {
   const unitOf = (p) =>
     `${p.unit_size && p.unit_size !== 1 ? p.unit_size + " " : ""}${p.unit_type || "piece"}`;
   const grpAgents = agents.slice(0, 2);
-  const grpAgentIds = grpAgents.map((a) => a.id).join(",");
-  const grpAgentNames = grpAgents.map(uname).join(", ");
 
   const dispatchSeed = [
     {
@@ -250,6 +248,33 @@ export function buildSeedData() {
     };
   });
   const DCH = (i) => dispatches[i];
+
+  // Group movements are assigned per in-house dispatch: each dispatch that has
+  // a sales manager + sales agents produces one group-movement record per
+  // product line, so the dispatch's "Group movements" tab and /group-transfers
+  // both show the same team movement.
+  const groupTransfers = [];
+  dispatchSeed.forEach((s) => {
+    if (s.type === "individual") return;
+    const teamIds = s.agentList.map((a) => a.id).join(",");
+    const teamNames = s.agentList.map(uname).join(", ");
+    s.items.forEach((it, j) => {
+      groupTransfers.push({
+        id: `gt-${s.id}-${j + 1}`,
+        dispatch_id: s.id,
+        dispatch_code: s.code,
+        manager_id: s.manager.id,
+        manager_name: uname(s.manager),
+        product_id: it.p.id,
+        product_name: it.p.name,
+        quantity: it.qty,
+        agent_ids: teamIds,
+        agent_names: teamNames,
+        note: `Team movement for ${s.code} — ${it.p.name}`,
+        date: s.date,
+      });
+    });
+  });
 
   const dispatchItems = [];
   dispatchSeed.forEach((s, i) =>
@@ -388,10 +413,7 @@ export function buildSeedData() {
       { id: "st-3", from_name: uname(pickUser(admins, 0)), from_type: "admin", to_name: uname(pickUser(agents, 1)), to_type: "sales_agent", product_id: P(4).id, product_name: P(4).name, quantity: 30, payment_method: "transfer", cash_amount: 0, credit_amount: 0, transfer_reference: "TXN-ST-7781", proof_url: P(4).image_url, date: D(5) },
       { id: "st-4", from_name: uname(pickUser(managers, 0)), from_type: "sales_manager", to_name: uname(pickUser(agents, 2)), to_type: "sales_agent", product_id: P(5).id, product_name: P(5).name, quantity: 25, payment_method: "split", cash_amount: Math.round((P(5).selling_price * 25) / 2), credit_amount: P(5).selling_price * 25 - Math.round((P(5).selling_price * 25) / 2), date: D(3) },
     ],
-    GroupTransfer: [
-      { id: "gt-1", dispatch_id: DCH(2).id, dispatch_code: DCH(2).code, manager_id: pickUser(admins, 0).id, manager_name: uname(pickUser(admins, 0)), product_id: P(4).id, product_name: P(4).name, quantity: 100, agent_ids: grpAgentIds, agent_names: grpAgentNames, note: "Group water campaign (from dispatch DCH-0003)", date: D(10) },
-      { id: "gt-2", dispatch_id: "", manager_id: pickUser(managers, 0).id, manager_name: uname(pickUser(managers, 0)), product_id: P(0).id, product_name: P(0).name, quantity: 100, agent_ids: grpAgentIds, agent_names: grpAgentNames, note: "Northern zone team — rice campaign", date: D(6) },
-    ],
+    GroupTransfer: groupTransfers,
     Return: [
       { id: "ret-1", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, from_user_id: pickUser(agents, 0).id, from_name: uname(pickUser(agents, 0)), from_type: "sales_agent", to_user_id: "", to_name: "", to_type: "admin", product_id: P(0).id, product_name: P(0).name, quantity: 5, status: "approved", approved_by: uname(pickUser(storeManagers, 0)), approved_date: D(4), reject_reason: "", reason: "Expired stock returned by client", date: D(4) },
       { id: "ret-2", dispatch_id: DCH(3).id, dispatch_code: DCH(3).code, from_user_id: pickUser(agents, 1).id, from_name: uname(pickUser(agents, 1)), from_type: "sales_agent", to_user_id: "", to_name: "", to_type: "admin", product_id: P(2).id, product_name: P(2).name, quantity: 8, status: "pending", approved_by: "", approved_date: "", reject_reason: "", reason: "Damaged packaging", date: D(2) },

@@ -59,6 +59,20 @@ export default function Disputes() {
     [rows, query, statusFilter],
   );
   const { pageItems, Pag } = usePagination(filtered);
+
+  // Sales listed for the dispute are limited to the selected dispatch so the
+  // related-sale dropdown always matches the dispatch context.
+  const dispatchSales = useMemo(
+    () =>
+      form.dispatch_id
+        ? sales.filter(
+            (s) =>
+              s.dispatch_id === form.dispatch_id ||
+              (form.dispatch_code && s.dispatch_code === form.dispatch_code),
+          )
+        : sales,
+    [sales, form.dispatch_id, form.dispatch_code],
+  );
   const genCode = (p) =>
     `${p}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).toUpperCase().slice(2, 6)}`;
 
@@ -263,21 +277,6 @@ export default function Disputes() {
           </DialogHeader>
           <div className="grid gap-4 py-2">
             <div className="grid gap-1.5">
-              <Label>Related Sale</Label>
-              <select
-                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                value={form.sale_id}
-                onChange={(e) => setForm({ ...form, sale_id: e.target.value })}
-              >
-                <option value="">Select sale</option>
-                {sales.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.date} — {s.client_name} ({s.product_name})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid gap-1.5">
               <Label>Dispatch {lockedDispatch ? "" : "(optional)"}</Label>
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
@@ -289,6 +288,7 @@ export default function Disputes() {
                   );
                   setForm({
                     ...form,
+                    sale_id: "",
                     dispatch_id: e.target.value,
                     dispatch_code: x?.code || "",
                   });
@@ -309,6 +309,26 @@ export default function Disputes() {
                       {x.code} — {x.product_name}
                     </option>
                   ))}
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Related Sale</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.sale_id}
+                onChange={(e) => setForm({ ...form, sale_id: e.target.value })}
+              >
+                <option value="">Select sale</option>
+                {dispatchSales.length === 0 && (
+                  <option value="" disabled>
+                    No sales on this dispatch yet
+                  </option>
+                )}
+                {dispatchSales.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.date} — {s.client_name} ({s.product_name})
+                  </option>
+                ))}
               </select>
             </div>
             <div className="grid gap-1.5">

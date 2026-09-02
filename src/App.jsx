@@ -16,7 +16,6 @@ import Clients from "@/pages/Clients";
 import IndividualDistributors from "@/pages/IndividualDistributors";
 import GoodsReceipts from "@/pages/GoodsReceipts";
 import Sales from "@/pages/Sales";
-import StockTransfers from "@/pages/StockTransfers";
 import Returns from "@/pages/Returns";
 import ClientPayments from "@/pages/ClientPayments";
 import Disputes from "@/pages/Disputes";
@@ -125,14 +124,6 @@ const AuthenticatedApp = () => {
             }
           />
           <Route path="/sales" element={<Sales />} />
-          <Route
-            path="/stock-transfers"
-            element={
-              <RoleRoute roles={["admin", "owner", "sales_manager", "store_manager"]}>
-                <StockTransfers />
-              </RoleRoute>
-            }
-          />
           <Route
             path="/group-transfers"
             element={

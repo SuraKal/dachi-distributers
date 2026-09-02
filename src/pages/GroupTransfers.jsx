@@ -1,19 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
-import { useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useToast } from "@/components/ui/use-toast";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogClose,
-} from "@/components/ui/dialog";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Table,
   TableBody,
@@ -22,44 +10,29 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus } from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
 import SearchInput from "@/components/SearchInput";
 import BackButton from "@/components/BackButton";
 
-const today = () => new Date().toISOString().slice(0, 10);
-
+// Group movements are now driven by dispatches: whenever a dispatch assigns a
+// sales manager and sales agents, that team movement shows up here. This page
+// reads dispatch assignments instead of standalone group-transfer records.
 export default function GroupTransfers() {
   const { user } = useAuth();
-  const me = user?.full_name || user?.phone;
-  const { toast } = useToast();
+  const role = user?.role || "admin";
   const [searchParams] = useSearchParams();
   const lockedDispatch = searchParams.get("dispatch") || "";
   const [rows, setRows] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [agents, setAgents] = useState([]);
-  const [dispatches, setDispatches] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    product_id: "",
-    quantity: 0,
-    selected: [],
-    dispatch_id: "",
-    dispatch_code: "",
-    note: "",
-    date: today(),
-  });
   const [query, setQuery] = useState("");
   const filtered = useMemo(
     () =>
       rows.filter((r) =>
         matchesQuery(
           r,
-          ["manager_name", "product_name", "agent_names", "note", "date"],
+          ["code", "date", "manager_name", "agent_names", "product_name", "status"],
           query,
         ),
       ),
@@ -70,16 +43,15 @@ export default function GroupTransfers() {
   const load = async () => {
     setLoading(true);
     try {
-      const [g, p, u, dis] = await Promise.all([
-        base44.entities.GroupTransfer.list("-created_date", 200),
-        base44.entities.Product.list(),
-        base44.entities.User.list().catch(() => []),
-        base44.entities.Dispatch.list("-created_date", 200).catch(() => []),
-      ]);
-      setRows(g);
-      setProducts(p);
-      setAgents(u.filter((x) => x.role === "sales_agent"));
-      setDispatches(dis);
+      const dis = await base44.entities.Dispatch.list("-created_date", 500);
+      let visible = dis.filter((d) => d.manager_id); // team dispatches (have a manager)
+      if (lockedDispatch) {
+        visible = visible.filter((d) => d.id === lockedDispatch);
+      }
+      if (role === "sales_manager") {
+        visible = visible.filter((d) => d.manager_id === user.id);
+      }
+      setRows(visible);
     } finally {
       setLoading(false);
     }
@@ -88,82 +60,20 @@ export default function GroupTransfers() {
     load();
   }, []);
 
-  const appliedDispatch = useMemo(() => {
-    if (!lockedDispatch) return null;
-    return dispatches.find((x) => x.id === lockedDispatch) || null;
-  }, [dispatches, lockedDispatch]);
-
-  useEffect(() => {
-    if (!appliedDispatch) return;
-    const selected = dispatches.find((x) => x.id === lockedDispatch);
-    if (selected) {
-      setForm((f) => ({
-        ...f,
-        dispatch_id: selected.id,
-        dispatch_code: selected.code,
-      }));
-    }
-  }, [appliedDispatch, dispatches, lockedDispatch]);
-
-  const toggleAgent = (id) => {
-    setForm((f) => ({
-      ...f,
-      selected: f.selected.includes(id)
-        ? f.selected.filter((x) => x !== id)
-        : [...f.selected, id],
-    }));
-  };
-
-  const save = async () => {
-    if (!form.product_id) {
-      toast({ title: "Select a product", variant: "destructive" });
-      return;
-    }
-    if (!form.selected.length) {
-      toast({ title: "Select at least one agent", variant: "destructive" });
-      return;
-    }
-    setSaving(true);
-    try {
-      const product = products.find((p) => p.id === form.product_id);
-      const qty = Number(form.quantity);
-      const names = form.selected
-        .map((id) => agents.find((a) => a.id === id))
-        .map((a) => a?.full_name || a?.phone)
-        .filter(Boolean);
-      await base44.entities.GroupTransfer.create({
-        manager_id: user?.id || "",
-        manager_name: me,
-        product_id: form.product_id,
-        product_name: product?.name || "",
-        quantity: qty,
-        agent_ids: form.selected.join(","),
-        agent_names: names.join(", "),
-        dispatch_id: form.dispatch_id || "",
-        dispatch_code: form.dispatch_code || "",
-        note: form.note,
-        date: form.date,
-      });
-      // products leave main inventory
-      await base44.entities.Product.update(product.id, {
-        stock_quantity: Math.max(0, (product.stock_quantity || 0) - qty),
-      });
-      toast({ title: "Group movement recorded" });
-      setOpen(false);
-      setForm({
-        product_id: "",
-        quantity: 0,
-        selected: [],
-        dispatch_id: "",
-        dispatch_code: "",
-        note: "",
-        date: today(),
-      });
-      await load();
-    } finally {
-      setSaving(false);
-    }
-  };
+  const agentChips = (names) =>
+    (names || "")
+      .split(",")
+      .map((n) => n.trim())
+      .filter(Boolean)
+      .slice(0, 4)
+      .map((n) => (
+        <span
+          key={n}
+          className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium"
+        >
+          {n}
+        </span>
+      ));
 
   return (
     <div>
@@ -174,31 +84,29 @@ export default function GroupTransfers() {
             Group Movements
           </h1>
         </div>
-        <Button onClick={() => setOpen(true)} className="gap-2">
-          <Plus className="h-4 w-4" /> New Group Movement
-        </Button>
       </div>
       <p className="text-sm text-muted-foreground mb-4">
-        Assign products to a group of sales agents who will work and sell
-        together as a team.
+        Team assignments come from dispatches: when a dispatch assigns a sales
+        manager and its sales agents, the movement appears here.
+        {lockedDispatch && " Showing the selected dispatch."}
       </p>
 
       <SearchInput
         value={query}
         onChange={setQuery}
-        placeholder="Search by manager, agents, product…"
+        placeholder="Search by code, manager, agents, status…"
       />
 
       <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>Dispatch</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Manager</TableHead>
-              <TableHead>Product</TableHead>
-              <TableHead>Qty</TableHead>
-              <TableHead>Agents</TableHead>
-              <TableHead>Note</TableHead>
+              <TableHead>Sales Agents</TableHead>
+              <TableHead>Products</TableHead>
+              <TableHead>Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -217,7 +125,9 @@ export default function GroupTransfers() {
                   colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
-                  No group movements yet.
+                  No group movements yet. Assign a sales manager and its sales
+                  agents when creating a dispatch — the team movement will show
+                  here.
                 </TableCell>
               </TableRow>
             ) : filtered.length === 0 ? (
@@ -232,14 +142,51 @@ export default function GroupTransfers() {
             ) : (
               pageItems.map((r) => (
                 <TableRow key={r.id}>
+                  <TableCell>
+                    <Link
+                      to={`/dispatch/${r.id}`}
+                      className="font-mono text-xs text-primary hover:underline"
+                    >
+                      {r.code || r.id}
+                    </Link>
+                  </TableCell>
                   <TableCell>{r.date}</TableCell>
                   <TableCell className="font-medium">
-                    {r.manager_name}
+                    {r.manager_name || "—"}
                   </TableCell>
-                  <TableCell>{r.product_name}</TableCell>
-                  <TableCell>{r.quantity}</TableCell>
-                  <TableCell className="max-w-xs">{r.agent_names}</TableCell>
-                  <TableCell className="max-w-xs">{r.note || "—"}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {agentChips(r.agent_names) || "—"}
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-w-[16rem]">
+                    <span className="font-medium">{r.quantity}</span>{" "}
+                    <span className="text-xs text-muted-foreground">
+                      {r.unit}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {r.product_name || `${r.product_count || 0} products`}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                        r.is_closed
+                          ? "bg-zinc-200 text-zinc-600"
+                          : r.status === "accepted"
+                            ? "bg-blue-100 text-blue-800"
+                            : r.status === "completed"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : r.status === "pending"
+                                ? "bg-amber-100 text-amber-800"
+                                : r.status === "rejected"
+                                  ? "bg-red-100 text-red-800"
+                                  : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {r.is_closed ? "closed" : r.status}
+                    </span>
+                  </TableCell>
                 </TableRow>
               ))
             )}
@@ -248,124 +195,6 @@ export default function GroupTransfers() {
       </div>
 
       <Pag />
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>New Group Movement</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
-            <p className="text-sm text-muted-foreground">
-              Manager: <b>{me}</b>
-            </p>
-            <div className="grid gap-1.5">
-              <Label>Product</Label>
-              <select
-                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                value={form.product_id}
-                onChange={(e) =>
-                  setForm({ ...form, product_id: e.target.value })
-                }
-              >
-                <option value="">Select product</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Quantity</Label>
-              <Input
-                type="number"
-                value={form.quantity}
-                onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Sales Agents (group)</Label>
-              <div className="grid gap-2 max-h-44 overflow-y-auto rounded-md border p-3">
-                {agents.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No sales agents found.
-                  </p>
-                ) : (
-                  agents.map((a) => (
-                    <label
-                      key={a.id}
-                      className="flex items-center gap-2 text-sm"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={form.selected.includes(a.id)}
-                        onChange={() => toggleAgent(a.id)}
-                      />
-                      {a.full_name || a.phone}
-                    </label>
-                  ))
-                )}
-              </div>
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Dispatch {lockedDispatch ? "" : "(optional)"}</Label>
-              <select
-                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                value={form.dispatch_id}
-                disabled={!!lockedDispatch}
-                onChange={(e) => {
-                  const x = dispatches.find((d) => d.id === e.target.value);
-                  setForm({
-                    ...form,
-                    dispatch_id: e.target.value,
-                    dispatch_code: x?.code || "",
-                  });
-                }}
-              >
-                <option value="">
-                  {lockedDispatch
-                    ? "Dispatch locked for this movement"
-                    : "No dispatch"}
-                </option>
-                {dispatches
-                  .filter(
-                    (x) =>
-                      !x.is_closed || x.id === (appliedDispatch?.id || ""),
-                  )
-                  .map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.code} — {x.manager_name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Note</Label>
-              <Input
-                value={form.note}
-                onChange={(e) => setForm({ ...form, note: e.target.value })}
-                placeholder="Group purpose / target"
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>Date</Label>
-              <Input
-                type="date"
-                value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
-            <Button onClick={save} disabled={saving}>
-              {saving ? "Saving…" : "Save"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

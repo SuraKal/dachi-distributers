@@ -8,7 +8,6 @@ import {
   Users,
   Truck,
   ShoppingCart,
-  ArrowLeftRight,
   Undo2,
   Scale,
   Wallet,
@@ -87,12 +86,6 @@ const navItems = [
     roles: ["admin", "owner"],
   },
   { label: "Sales", path: "/sales", icon: ShoppingCart, roles: allRoles },
-  {
-    label: "Stock Transfers",
-    path: "/stock-transfers",
-    icon: ArrowLeftRight,
-    roles: ["admin", "owner", "sales_manager", "store_manager"],
-  },
   {
     label: "Group Movements",
     path: "/group-transfers",

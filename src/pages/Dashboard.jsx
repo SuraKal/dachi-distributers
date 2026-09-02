@@ -12,7 +12,6 @@ import {
   Wallet,
   AlertTriangle,
   Boxes,
-  ArrowLeftRight,
   Undo2,
   Scale,
   Plus,
@@ -47,7 +46,6 @@ export default function Dashboard() {
     receipts: 0,
     payments: 0,
     sales: 0,
-    transfers: 0,
     returns: 0,
   });
   const [loading, setLoading] = useState(true);
@@ -64,7 +62,6 @@ export default function Dashboard() {
           payments,
           disputes,
           receipts,
-          transfers,
           returns,
           saleItems,
         ] = await Promise.all([
@@ -75,7 +72,6 @@ export default function Dashboard() {
           base44.entities.ClientPayment.list("-created_date", 200),
           base44.entities.Dispute.list("-created_date", 200),
           base44.entities.GoodsReceipt.list("-created_date", 200),
-          base44.entities.StockTransfer.list("-created_date", 200),
           base44.entities.Return.list("-created_date", 200),
           base44.entities.SaleItem.list("-created_date", 2000).catch(() => []),
         ]);
@@ -141,7 +137,6 @@ export default function Dashboard() {
           receipts: receipts.length,
           payments: payments.length,
           sales: mySales.length,
-          transfers: transfers.length,
           returns: returns.length,
         });
       } finally {
@@ -206,13 +201,6 @@ export default function Dashboard() {
       icon: Package,
       to: "/goods-receipts",
       roles: ["admin", "owner", "store_manager"],
-    },
-    {
-      label: "Stock Transfers",
-      value: stats.transfers || 0,
-      icon: ArrowLeftRight,
-      to: "/stock-transfers",
-      roles: ["admin", "owner", "sales_manager", "store_manager"],
     },
     {
       label: "Returns",

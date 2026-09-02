@@ -598,8 +598,8 @@ export default function DispatchDetail() {
             </Button>
           </Link>
         )}
-        {canGroupMovements && (
-          <Link to={`/group-movements?dispatch=${id}`}>
+        {canGroupMovements && d.type === "in_house" && (
+          <Link to={`/group-transfers?dispatch=${id}`}>
             <Button
               size="sm"
               variant="secondary"
