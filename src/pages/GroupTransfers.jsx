@@ -15,6 +15,16 @@ import usePagination, {
 } from "@/components/PaginationControls";
 import SearchInput from "@/components/SearchInput";
 import BackButton from "@/components/BackButton";
+import RowActions from "@/components/RowActions";
+import { Eye } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 // Group movements are now driven by dispatches: whenever a dispatch assigns a
 // sales manager and sales agents, that team movement shows up here. This page
@@ -27,6 +37,7 @@ export default function GroupTransfers() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [viewing, setViewing] = useState(null);
   const filtered = useMemo(
     () =>
       rows.filter((r) =>
@@ -104,9 +115,9 @@ export default function GroupTransfers() {
               <TableHead>Dispatch</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Manager</TableHead>
-              <TableHead>Sales Agents</TableHead>
               <TableHead>Products</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -154,11 +165,6 @@ export default function GroupTransfers() {
                   <TableCell className="font-medium">
                     {r.manager_name || "—"}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {agentChips(r.agent_names) || "—"}
-                    </div>
-                  </TableCell>
                   <TableCell className="max-w-[16rem]">
                     <span className="font-medium">{r.quantity}</span>{" "}
                     <span className="text-xs text-muted-foreground">
@@ -187,6 +193,17 @@ export default function GroupTransfers() {
                       {r.is_closed ? "closed" : r.status}
                     </span>
                   </TableCell>
+                  <TableCell className="text-right">
+                    <RowActions
+                      items={[
+                        {
+                          label: "View details",
+                          icon: <Eye className="h-4 w-4" />,
+                          onClick: () => setViewing(r),
+                        },
+                      ]}
+                    />
+                  </TableCell>
                 </TableRow>
               ))
             )}
@@ -195,6 +212,39 @@ export default function GroupTransfers() {
       </div>
 
       <Pag />
+
+      <Dialog
+        open={!!viewing}
+        onOpenChange={(v) => !v && setViewing(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Sales Agents</DialogTitle>
+          </DialogHeader>
+          {viewing && (
+            <div className="grid gap-3 py-2 text-sm">
+              <div className="grid gap-1.5">
+                <span className="font-mono text-xs text-muted-foreground">
+                  {viewing.code || viewing.id}
+                </span>
+                {viewing.manager_name && (
+                  <span className="font-medium">
+                    {viewing.manager_name}
+                  </span>
+                )}
+                <div className="flex flex-wrap gap-1">
+                  {agentChips(viewing.agent_names) || "—"}
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end">
+            <DialogClose asChild>
+              <Button variant="outline">Close</Button>
+            </DialogClose>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

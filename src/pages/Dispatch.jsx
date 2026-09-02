@@ -426,12 +426,7 @@ export default function Dispatch() {
               <TableHead>Code</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Type</TableHead>
-              <TableHead>Created By</TableHead>
               <TableHead>Target</TableHead>
-              <TableHead>Agents</TableHead>
-              <TableHead>Products</TableHead>
-              <TableHead>Qty</TableHead>
-              <TableHead>Method</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -440,7 +435,7 @@ export default function Dispatch() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={11}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -449,7 +444,7 @@ export default function Dispatch() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={11}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No dispatches yet.
@@ -458,7 +453,7 @@ export default function Dispatch() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={11}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -482,36 +477,11 @@ export default function Dispatch() {
                       {r.type === "individual" ? "Individual" : "In-house"}
                     </span>
                   </TableCell>
-                  <TableCell className="max-w-[10rem]">
-                    {r.from_name}{" "}
-                    <span className="text-xs text-muted-foreground">
-                      ({roleLabel[r.from_type] || r.from_type})
-                    </span>
-                  </TableCell>
                   <TableCell className="font-medium max-w-[10rem]">
                     {r.type === "individual"
                       ? r.distributor_name || "—"
                       : r.manager_name || "—"}
                   </TableCell>
-                  <TableCell className="max-w-xs">
-                    {r.type === "individual"
-                      ? "Distributor dispatch"
-                      : r.agent_names || "—"}
-                  </TableCell>
-                  <TableCell className="max-w-xs">
-                    {r.product_name || "—"}
-                    {r.product_count > 1 ? (
-                      <span className="block text-xs text-muted-foreground">
-                        {r.product_count} lines
-                      </span>
-                    ) : (
-                      <span className="block text-xs text-muted-foreground">
-                        {r.unit ? `· ${r.unit}` : ""}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>{r.quantity || 0}</TableCell>
-                  <TableCell>{r.type === "individual" ? r.payment_method || "—" : "—"}</TableCell>
                   <TableCell>
                     <span
                       className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[r.status] || ""}`}

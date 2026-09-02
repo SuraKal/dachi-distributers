@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Check, ExternalLink, Download } from "lucide-react";
+import { Plus, Check, ExternalLink } from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
@@ -57,6 +57,7 @@ export default function ClientPayments() {
   const [statusFilter, setStatusFilter] = useState("");
   const [methodFilter, setMethodFilter] = useState("");
   const [clientFilter, setClientFilter] = useState("");
+  const [viewing, setViewing] = useState(null);
   const filtered = useMemo(
     () =>
       rows.filter((r) =>
@@ -151,6 +152,8 @@ export default function ClientPayments() {
     await load();
   };
 
+  const openView = (row) => setViewing(row);
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
@@ -204,11 +207,9 @@ export default function ClientPayments() {
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Client</TableHead>
-              <TableHead>Dispatch</TableHead>
               <TableHead>Amount</TableHead>
               <TableHead>Method</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Proof</TableHead>
               <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
@@ -216,7 +217,7 @@ export default function ClientPayments() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={8}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -225,7 +226,7 @@ export default function ClientPayments() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={8}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No payments recorded.
@@ -234,7 +235,7 @@ export default function ClientPayments() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={8}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -245,11 +246,6 @@ export default function ClientPayments() {
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
                   <TableCell>{r.client_name}</TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {r.dispatch_code ||
-                      dispatches.find((x) => x.id === r.dispatch_id)?.code ||
-                      "—"}
-                  </TableCell>
                   <TableCell>{(r.amount || 0).toLocaleString()}</TableCell>
                   <TableCell>{r.method}</TableCell>
                   <TableCell>
@@ -259,55 +255,25 @@ export default function ClientPayments() {
                       {r.status}
                     </span>
                   </TableCell>
-                  <TableCell>
-                    {r.proof_url ? (
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          asChild
-                        >
-                          <a
-                            href={r.proof_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="View proof"
-                          >
-                            <ExternalLink className="h-4 w-4" />
-                          </a>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          asChild
-                        >
-                          <a
-                            href={r.proof_url}
-                            download
-                            title="Download proof"
-                          >
-                            <Download className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      </div>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
                   <TableCell className="text-right">
-                    {r.status === "pending" && canApprovePayment && (
-                      <RowActions
-                        items={[
-                          {
-                            label: "Confirm proof",
-                            icon: <Check className="h-4 w-4" />,
-                            onClick: () => confirmPayment(r),
-                          },
-                        ]}
-                      />
-                    )}
+                    <RowActions
+                      items={[
+                        {
+                          label: "View details",
+                          icon: <ExternalLink className="h-4 w-4" />,
+                          onClick: () => openView(r),
+                        },
+                        ...(r.status === "pending" && canApprovePayment
+                          ? [
+                              {
+                                label: "Confirm proof",
+                                icon: <Check className="h-4 w-4" />,
+                                onClick: () => confirmPayment(r),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
                     {r.status === "pending" && !canApprovePayment && (
                       <span className="text-xs text-muted-foreground">
                         Awaiting admin approval
@@ -420,6 +386,46 @@ export default function ClientPayments() {
             <Button onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!viewing} onOpenChange={(v) => !v && setViewing(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Payment Details</DialogTitle>
+          </DialogHeader>
+          {viewing && (
+            <div className="grid gap-3 py-2">
+              <div className="grid gap-1.5">
+                <Label>Dispatch</Label>
+                <span className="text-sm">
+                  {viewing.dispatch_code ||
+                    dispatches.find((x) => x.id === viewing.dispatch_id)?.code ||
+                    "—"}
+                </span>
+              </div>
+              <div className="grid gap-1.5">
+                <Label>Proof</Label>
+                {viewing.proof_url ? (
+                  <a
+                    href={viewing.proof_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm text-blue-600 underline inline-flex items-center gap-1"
+                  >
+                    View proof <ExternalLink className="h-3 w-3" />
+                  </a>
+                ) : (
+                  <span className="text-sm">—</span>
+                )}
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Close</Button>
+            </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>

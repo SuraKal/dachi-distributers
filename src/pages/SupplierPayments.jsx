@@ -21,12 +21,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
-import { Plus, ExternalLink } from "lucide-react";
+import { Plus, ExternalLink, Eye } from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
 import SearchInput from "@/components/SearchInput";
 import FilterSelect from "@/components/FilterSelect";
+import RowActions from "@/components/RowActions";
 import BackButton from "@/components/BackButton";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -53,6 +54,7 @@ export default function SupplierPayments() {
   const [query, setQuery] = useState("");
   const [methodFilter, setMethodFilter] = useState("");
   const [supplierFilter, setSupplierFilter] = useState("");
+  const [viewing, setViewing] = useState(null);
   const filtered = useMemo(
     () =>
       rows.filter((r) =>
@@ -147,6 +149,8 @@ export default function SupplierPayments() {
     }
   };
 
+  const openView = (row) => setViewing(row);
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
@@ -193,16 +197,14 @@ export default function SupplierPayments() {
               <TableHead>Supplier</TableHead>
               <TableHead>Amount</TableHead>
               <TableHead>Method</TableHead>
-              <TableHead>Reference</TableHead>
-              <TableHead>Note</TableHead>
-              <TableHead>Proof</TableHead>
+              <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={5}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -211,7 +213,7 @@ export default function SupplierPayments() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={5}
                   className="text-center text-muted-foreground py-8"
                 >
                   No payments recorded.
@@ -220,7 +222,7 @@ export default function SupplierPayments() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={5}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -235,28 +237,16 @@ export default function SupplierPayments() {
                   </TableCell>
                   <TableCell>{(r.amount || 0).toLocaleString()}</TableCell>
                   <TableCell>{r.method}</TableCell>
-                  <TableCell>{r.reference_number || "—"}</TableCell>
-                  <TableCell className="max-w-xs">{r.note || "—"}</TableCell>
-                  <TableCell>
-                    {r.proof_url ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        asChild
-                      >
-                        <a
-                          href={r.proof_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="View proof"
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </a>
-                      </Button>
-                    ) : (
-                      "—"
-                    )}
+                  <TableCell className="text-right">
+                    <RowActions
+                      items={[
+                        {
+                          label: "View details",
+                          icon: <Eye className="h-4 w-4" />,
+                          onClick: () => openView(r),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))
@@ -353,6 +343,41 @@ export default function SupplierPayments() {
             <Button onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!viewing} onOpenChange={(v) => { if (!v) setViewing(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Payment Details</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-1.5">
+              <Label className="text-muted-foreground">Reference</Label>
+              <span>{viewing?.reference_number || "—"}</span>
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-muted-foreground">Note</Label>
+              <span>{viewing?.note || "—"}</span>
+            </div>
+            <div className="grid gap-1.5">
+              <Label className="text-muted-foreground">Proof</Label>
+              {viewing?.proof_url ? (
+                <Button variant="ghost" size="sm" className="w-fit gap-2" asChild>
+                  <a href={viewing.proof_url} target="_blank" rel="noreferrer">
+                    <ExternalLink className="h-4 w-4" /> Open proof
+                  </a>
+                </Button>
+              ) : (
+                <span>—</span>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Close</Button>
+            </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>

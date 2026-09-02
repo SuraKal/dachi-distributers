@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
 import RowActions from "@/components/RowActions";
-import { Plus, ExternalLink, Trash2, Package } from "lucide-react";
+import { Plus, ExternalLink, Trash2, Eye } from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
@@ -231,10 +231,6 @@ export default function GoodsReceipts() {
               <TableHead>Products</TableHead>
               <TableHead>Qty</TableHead>
               <TableHead>Cash</TableHead>
-              <TableHead>Credit</TableHead>
-              <TableHead>Transfer</TableHead>
-              <TableHead>Ref</TableHead>
-              <TableHead>Evidence</TableHead>
               <TableHead className="w-10"></TableHead>
             </TableRow>
           </TableHeader>
@@ -242,7 +238,7 @@ export default function GoodsReceipts() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -251,7 +247,7 @@ export default function GoodsReceipts() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No receipts recorded.
@@ -260,7 +256,7 @@ export default function GoodsReceipts() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -275,39 +271,11 @@ export default function GoodsReceipts() {
                   <TableCell>{r.quantity}</TableCell>
                   <TableCell>{(r.cash_amount || 0).toLocaleString()}</TableCell>
                   <TableCell>
-                    {(r.credit_amount || 0).toLocaleString()}
-                  </TableCell>
-                  <TableCell>
-                    {(r.transfer_amount || 0).toLocaleString()}
-                  </TableCell>
-                  <TableCell>{r.transfer_reference || "—"}</TableCell>
-                  <TableCell>
-                    {r.evidence_url ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        asChild
-                      >
-                        <a
-                          href={r.evidence_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="View evidence"
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </a>
-                      </Button>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell>
                     <RowActions
                       items={[
                         {
-                          label: "View items",
-                          icon: <Package className="h-4 w-4" />,
+                          label: "View details",
+                          icon: <Eye className="h-4 w-4" />,
                           onClick: () => openItems(r),
                         },
                       ]}
@@ -490,7 +458,7 @@ export default function GoodsReceipts() {
         </DialogContent>
       </Dialog>
 
-      {/* View receipt items */}
+      {/* View receipt details */}
       <Dialog
         open={!!viewReceipt}
         onOpenChange={(v) => !v && setViewReceipt(null)}
@@ -498,9 +466,47 @@ export default function GoodsReceipts() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              Receipt Items — {viewReceipt?.supplier_name} ({viewReceipt?.date})
+              Receipt Details — {viewReceipt?.supplier_name} ({viewReceipt?.date})
             </DialogTitle>
           </DialogHeader>
+          <div className="rounded-lg border p-3 bg-muted/40">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Credit</p>
+                <p className="text-sm font-medium">
+                  {(viewReceipt?.credit_amount || 0).toLocaleString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Transfer</p>
+                <p className="text-sm font-medium">
+                  {(viewReceipt?.transfer_amount || 0).toLocaleString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Ref</p>
+                <p className="text-sm font-medium">
+                  {viewReceipt?.transfer_reference || "—"}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3">
+              <p className="text-xs text-muted-foreground">Evidence</p>
+              {viewReceipt?.evidence_url ? (
+                <a
+                  href={viewReceipt.evidence_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-medium text-primary underline underline-offset-2 inline-flex items-center gap-1"
+                >
+                  Open evidence <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : (
+                <p className="text-sm font-medium">—</p>
+              )}
+            </div>
+          </div>
+          <p className="text-sm font-medium mt-2">Product Items</p>
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>

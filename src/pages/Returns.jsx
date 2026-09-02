@@ -467,7 +467,6 @@ export default function Returns() {
               <TableHead>From</TableHead>
               <TableHead>Dispatch</TableHead>
               <TableHead>Qty</TableHead>
-              <TableHead>Note</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -476,7 +475,7 @@ export default function Returns() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -485,7 +484,7 @@ export default function Returns() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No returns recorded.
@@ -494,7 +493,7 @@ export default function Returns() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -516,7 +515,6 @@ export default function Returns() {
                       "—"}
                   </TableCell>
                   <TableCell>{r.quantity}</TableCell>
-                  <TableCell className="max-w-[12rem] truncate">{r.reason}</TableCell>
                   <TableCell>{statusBadge(r)}</TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-2">

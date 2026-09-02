@@ -127,11 +127,6 @@ export default function Clients() {
           { key: "phone", label: "Phone" },
           { key: "type", label: "Type" },
           {
-            key: "credit_limit",
-            label: "Credit Limit",
-            render: (r) => `${(r.credit_limit || 0).toLocaleString()}`,
-          },
-          {
             key: "balance",
             label: "Balance",
             render: (r) => `${(r.balance || 0).toLocaleString()}`,

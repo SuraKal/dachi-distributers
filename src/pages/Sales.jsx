@@ -563,14 +563,8 @@ export default function Sales() {
               <TableHead>Code</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Client</TableHead>
-              <TableHead>Dispatch</TableHead>
-              <TableHead>Items</TableHead>
               <TableHead>Total</TableHead>
-              <TableHead>Cash</TableHead>
-              <TableHead>Credit</TableHead>
-              <TableHead>Transfer</TableHead>
               <TableHead>Confirmation</TableHead>
-              <TableHead>Transfer Proof</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -578,7 +572,7 @@ export default function Sales() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={12}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -587,7 +581,7 @@ export default function Sales() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={12}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No sales recorded.
@@ -596,7 +590,7 @@ export default function Sales() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={12}
+                  colSpan={6}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -610,21 +604,8 @@ export default function Sales() {
                   </TableCell>
                   <TableCell>{r.date}</TableCell>
                   <TableCell className="font-medium">{r.client_name}</TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {r.dispatch_code ||
-                      dispatches.find((x) => x.id === r.dispatch_id)?.code ||
-                      "—"}
-                  </TableCell>
-                  <TableCell>{r.product_name || "—"}</TableCell>
                   <TableCell>
                     {(r.total_amount || 0).toLocaleString()}
-                  </TableCell>
-                  <TableCell>{(r.cash_amount || 0).toLocaleString()}</TableCell>
-                  <TableCell>
-                    {(r.credit_amount || 0).toLocaleString()}
-                  </TableCell>
-                  <TableCell>
-                    {(r.transfer_amount || 0).toLocaleString()}
                   </TableCell>
                   <TableCell>
                     <span
@@ -638,24 +619,11 @@ export default function Sales() {
                       </span>
                     )}
                   </TableCell>
-                  <TableCell>
-                    {r.transfer_status === "pending" ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-amber-700">
-                        <AlertTriangle className="h-3 w-3" /> pending
-                      </span>
-                    ) : r.transfer_status === "confirmed" ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
-                        <Check className="h-3 w-3" /> confirmed
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
                   <TableCell className="text-right">
                     <RowActions
                       items={[
                         {
-                          label: "View items",
+                          label: "View details",
                           icon: <Eye className="h-4 w-4" />,
                           onClick: () => openItems(r),
                         },
@@ -1133,15 +1101,59 @@ export default function Sales() {
         </DialogContent>
       </Dialog>
 
-      {/* View items */}
+      {/* View details */}
       <Dialog open={!!viewSale} onOpenChange={(v) => !v && setViewSale(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              Sale Items — {viewSale?.client_name} ({viewSale?.date})
+              Sale Details — {viewSale?.client_name} ({viewSale?.date})
             </DialogTitle>
           </DialogHeader>
           <div className="overflow-x-auto">
+            <div className="mb-4 grid grid-cols-2 gap-3 rounded-lg border bg-muted/40 p-4 text-sm sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Dispatch</p>
+                <p className="font-medium">
+                  {viewSale?.dispatch_code ||
+                    dispatches.find((x) => x.id === viewSale?.dispatch_id)
+                      ?.code ||
+                    "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Seller</p>
+                <p className="font-medium">
+                  {viewSale?.seller_name ||
+                    (viewSale?.seller_type === "individual_distributor"
+                      ? "Distributor"
+                      : "—")}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Total</p>
+                <p className="font-semibold">
+                  {(viewSale?.total_amount || 0).toLocaleString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Cash</p>
+                <p className="font-medium">
+                  {(viewSale?.cash_amount || 0).toLocaleString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Credit</p>
+                <p className="font-medium">
+                  {(viewSale?.credit_amount || 0).toLocaleString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Transfer</p>
+                <p className="font-medium">
+                  {(viewSale?.transfer_amount || 0).toLocaleString()}
+                </p>
+              </div>
+            </div>
             <Table>
               <TableHeader>
                 <TableRow>

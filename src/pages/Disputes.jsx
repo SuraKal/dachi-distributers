@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, CheckCheck } from "lucide-react";
+import { Plus, CheckCheck, Eye } from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
@@ -46,6 +46,7 @@ export default function Disputes() {
   });
   const [resolving, setResolving] = useState(null);
   const [resolution, setResolution] = useState("");
+  const [viewing, setViewing] = useState(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [dispatches, setDispatches] = useState([]);
@@ -187,10 +188,7 @@ export default function Disputes() {
               <TableHead>Code</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Party</TableHead>
-              <TableHead>Dispatch</TableHead>
-              <TableHead>Reason</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Resolution</TableHead>
               <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
@@ -198,7 +196,7 @@ export default function Disputes() {
             {loading ? (
               <TableRow>
                 <TableCell
-                  colSpan={8}
+                  colSpan={5}
                   className="text-center text-muted-foreground py-8"
                 >
                   Loading…
@@ -207,7 +205,7 @@ export default function Disputes() {
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={8}
+                  colSpan={5}
                   className="text-center text-muted-foreground py-8"
                 >
                   No disputes.
@@ -216,7 +214,7 @@ export default function Disputes() {
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={8}
+                  colSpan={5}
                   className="text-center text-muted-foreground py-8"
                 >
                   No results for "{query}".
@@ -232,12 +230,6 @@ export default function Disputes() {
                     <TableCell>
                       {r.client_name || r.distributor_name || "—"}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {r.dispatch_code ||
-                        dispatches.find((x) => x.id === r.dispatch_id)?.code ||
-                        "—"}
-                    </TableCell>
-                    <TableCell className="max-w-xs">{r.reason}</TableCell>
                     <TableCell>
                       <span
                         className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.status === "open" ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800"}`}
@@ -245,21 +237,25 @@ export default function Disputes() {
                         {r.status}
                       </span>
                     </TableCell>
-                    <TableCell className="max-w-xs">
-                      {r.resolution || "—"}
-                    </TableCell>
                     <TableCell className="text-right">
-                      {r.status === "open" && (
-                        <RowActions
-                          items={[
-                            {
-                              label: "Resolve",
-                              icon: <CheckCheck className="h-4 w-4" />,
-                              onClick: () => setResolving(r),
-                            },
-                          ]}
-                        />
-                      )}
+                      <RowActions
+                        items={[
+                          {
+                            label: "View details",
+                            icon: <Eye className="h-4 w-4" />,
+                            onClick: () => setViewing(r),
+                          },
+                          ...(r.status === "open"
+                            ? [
+                                {
+                                  label: "Resolve",
+                                  icon: <CheckCheck className="h-4 w-4" />,
+                                  onClick: () => setResolving(r),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 ))
@@ -378,6 +374,40 @@ export default function Disputes() {
               <Button variant="outline">Cancel</Button>
             </DialogClose>
             <Button onClick={resolve}>Resolve</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!viewing} onOpenChange={(v) => !v && setViewing(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Dispute Details</DialogTitle>
+          </DialogHeader>
+          {viewing && (
+            <div className="grid gap-3 py-2 text-sm">
+              <div className="grid gap-1.5">
+                <Label className="text-muted-foreground">Dispatch</Label>
+                <span className="font-mono text-xs">
+                  {viewing.dispatch_code ||
+                    dispatches.find((x) => x.id === viewing.dispatch_id)
+                      ?.code ||
+                    "—"}
+                </span>
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-muted-foreground">Reason</Label>
+                <span>{viewing.reason || "—"}</span>
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-muted-foreground">Resolution</Label>
+                <span>{viewing.resolution || "—"}</span>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Close</Button>
+            </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>
