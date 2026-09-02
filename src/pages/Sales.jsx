@@ -39,25 +39,17 @@ const statusColor = {
 const today = () => new Date().toISOString().slice(0, 10);
 const genCode = (p) =>
   `${p}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).toUpperCase().slice(2, 6)}`;
+const CLIENT_CODE = "12345";
 
 export default function Sales() {
   const { user } = useAuth();
   const role = user?.role || "admin";
   const myName = user?.full_name || user?.phone;
   const isAgent = role === "sales_agent";
-  const { toast } = useToast();
-  const [rows, setRows] = useState([]);
-  const [clients, setClients] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [distributors, setDistributors] = useState([]);
-  const [agents, setAgents] = useState([]);
-  const [dispatches, setDispatches] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [viewSale, setViewSale] = useState(null);
-  const [viewItems, setViewItems] = useState([]);
-  const [form, setForm] = useState({
+  const isManager = role === "sales_manager";
+  const canRecordForDistributor = ["admin", "owner"].includes(role);
+  const seesAllDispatches = ["admin", "owner", "store_manager"].includes(role);
+  const blankForm = () => ({
     seller_type: isAgent ? "agent" : "",
     seller_name: isAgent ? myName : "",
     client_id: "",
@@ -70,6 +62,26 @@ export default function Sales() {
     transfer_proof_url: "",
     items: [],
   });
+  const { toast } = useToast();
+  const [rows, setRows] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [distributors, setDistributors] = useState([]);
+  const [agents, setAgents] = useState([]);
+  const [dispatches, setDispatches] = useState([]);
+  const [dispatchItems, setDispatchItems] = useState([]);
+  const [saleItems, setSaleItems] = useState([]);
+  const [returnItems, setReturnItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState(1);
+  const [draft, setDraft] = useState(null);
+  const [otp, setOtp] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [viewSale, setViewSale] = useState(null);
+  const [viewItems, setViewItems] = useState([]);
+  const [form, setForm] = useState(blankForm);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [transferFilter, setTransferFilter] = useState("");
@@ -102,19 +114,25 @@ export default function Sales() {
 
   const load = async () => {
     setLoading(true);
-    const [s, c, p, d, dis, us] = await Promise.all([
+    const [s, c, p, d, dis, us, di, si, ri] = await Promise.all([
       base44.entities.Sale.list("-created_date", 200),
       base44.entities.Client.list(),
       base44.entities.Product.list(),
       base44.entities.IndividualDistributor.list(),
       base44.entities.Dispatch.list("-created_date", 200),
       base44.entities.User.list(),
+      base44.entities.DispatchItem.list("-created_date", 500).catch(() => []),
+      base44.entities.SaleItem.list("-created_date", 500).catch(() => []),
+      base44.entities.Return.list("-created_date", 500).catch(() => []),
     ]);
     setRows(isAgent ? s.filter((r) => r.seller_name === myName) : s);
     setClients(c);
     setProducts(p);
     setDistributors(d);
     setAgents(us.filter((u) => u.role === "sales_agent"));
+    setDispatchItems(di);
+    setSaleItems(si);
+    setReturnItems(ri);
     setDispatches(
       isAgent
         ? dis.filter((x) => (x.agent_ids || "").split(",").includes(user.id))
@@ -125,6 +143,96 @@ export default function Sales() {
   useEffect(() => {
     load();
   }, []);
+
+  const canSeeDispatch = (x) =>
+    seesAllDispatches ||
+    (isManager && x.manager_id === user.id) ||
+    (isAgent && (x.agent_ids || "").split(",").includes(user.id));
+
+  const usableDispatches = useMemo(
+    () => dispatches.filter((x) => !x.is_closed && x.product_name && canSeeDispatch(x)),
+    [dispatches, role, user],
+  );
+
+  const dispatchProductMap = useMemo(() => {
+    const map = {};
+    for (const di of dispatchItems) {
+      map[di.dispatch_id] = map[di.dispatch_id] || [];
+      map[di.dispatch_id].push(di);
+    }
+    return map;
+  }, [dispatchItems]);
+
+  const selectedAvailability = useMemo(() => {
+    const did = form.dispatch_id;
+    if (!did) return new Map();
+    const d = dispatches.find((x) => x.id === did);
+    if (!d) return new Map();
+    const lines =
+      dispatchProductMap[did] ||
+      (d.product_id && d.product_name
+        ? [
+            {
+              product_id: d.product_id,
+              product_name: d.product_name,
+              quantity: d.quantity || 0,
+            },
+          ]
+        : []);
+    const saleById = new Map(rows.map((s) => [s.id, s]));
+    const map = new Map();
+    for (const line of lines) {
+      const sold = saleItems
+        .filter((si) => {
+          const sale = saleById.get(si.sale_id);
+          return (
+            sale &&
+            (sale.dispatch_id === did || sale.dispatch_code === d.code) &&
+            si.product_id === line.product_id
+          );
+        })
+        .reduce((a, x) => a + (x.quantity || 0), 0);
+      const returned = returnItems
+        .filter(
+          (r) =>
+            (r.dispatch_id === did || r.dispatch_code === d.code) &&
+            r.product_id === line.product_id,
+        )
+        .reduce((a, x) => a + (x.quantity || 0), 0);
+      map.set(line.product_id, {
+        dispatched: line.quantity || 0,
+        sold,
+        returned,
+        remaining: Math.max(0, (line.quantity || 0) - sold - returned),
+        product_name: line.product_name,
+      });
+    }
+    return map;
+  }, [form.dispatch_id, dispatches, dispatchProductMap, rows, saleItems, returnItems]);
+
+  const productOptions = useMemo(() => {
+    if (form.dispatch_id) {
+      const out = [];
+      for (const [pid, info] of selectedAvailability) {
+        if (info.remaining > 0)
+          out.push({ id: pid, label: `${info.product_name} — left ${info.remaining}` });
+      }
+      return out;
+    }
+    return products.map((p) => ({
+      id: p.id,
+      label: `${p.name} (stock ${p.stock_quantity || 0})`,
+    }));
+  }, [form.dispatch_id, selectedAvailability, products]);
+
+  const availForProduct = (pid) => {
+    if (!form.dispatch_id) {
+      const p = products.find((x) => x.id === pid);
+      return p ? p.stock_quantity || 0 : 0;
+    }
+    const info = selectedAvailability.get(pid);
+    return info ? info.remaining : 0;
+  };
 
   const addItem = () =>
     setForm((f) => ({
@@ -143,42 +251,108 @@ export default function Sales() {
     updateItem(i, { product_id: pid, unit_price: p?.selling_price || 0 });
   };
 
-  const save = async () => {
+  const resetSale = () => {
+    setStep(1);
+    setDraft(null);
+    setOtp("");
+    setVerified(false);
+  };
+  const openSale = () => {
+    setOpen(true);
+  };
+  const discardSale = () => {
+    resetSale();
+    setForm(blankForm());
+    setOpen(false);
+  };
+
+  const computeDraft = () => {
     if (!form.client_id) {
       toast({ title: "Select a client", variant: "destructive" });
-      return;
+      return null;
     }
     if (!form.items.length) {
       toast({ title: "Add at least one product", variant: "destructive" });
-      return;
+      return null;
     }
     if (form.items.some((it) => !it.product_id)) {
       toast({ title: "Every line needs a product", variant: "destructive" });
-      return;
+      return null;
+    }
+    const over = form.items.find((it) => {
+      const max = form.dispatch_id
+        ? (selectedAvailability.get(it.product_id) || {}).remaining || 0
+        : (products.find((p) => p.id === it.product_id) || {}).stock_quantity ||
+          0;
+      return Number(it.quantity) > max;
+    });
+    if (over) {
+      const overName = form.dispatch_id
+        ? selectedAvailability.get(over.product_id)?.product_name
+        : products.find((p) => p.id === over.product_id)?.name;
+      const maxQty = form.dispatch_id
+        ? (selectedAvailability.get(over.product_id) || {}).remaining || 0
+        : (products.find((p) => p.id === over.product_id) || {}).stock_quantity ||
+          0;
+      toast({
+        title: "Quantity exceeds available stock",
+        description: `${overName || "Product"}: selling ${over.quantity} but only ${maxQty} left.`,
+        variant: "destructive",
+      });
+      return null;
     }
     if (Number(form.transfer_amount) > 0 && !form.transfer_proof_url) {
       toast({ title: "Transfer requires proof", variant: "destructive" });
+      return null;
+    }
+    const client = clients.find((c) => c.id === form.client_id);
+    const credit = Number(form.credit_amount);
+    const newBalance = (client?.balance || 0) + credit;
+    const overLimit =
+      client && credit > 0 && newBalance > (client.credit_limit || 0);
+    const totalQty = form.items.reduce(
+      (s, it) => s + Number(it.quantity || 0),
+      0,
+    );
+    const totalAmount = form.items.reduce(
+      (s, it) => s + Number(it.quantity || 0) * Number(it.unit_price || 0),
+      0,
+    );
+    const names = form.items
+      .map((it) => products.find((p) => p.id === it.product_id)?.name)
+      .filter(Boolean);
+    return { client, credit, newBalance, overLimit, totalQty, totalAmount, names };
+  };
+
+  const requestApproval = () => {
+    const d = computeDraft();
+    if (!d) return;
+    setDraft(d);
+    setOtp("");
+    setVerified(false);
+    setStep(2);
+    toast({
+      title: `Verification code sent to ${d.client?.phone || d.client?.name}`,
+      description: "Ask the client for the code and enter it.",
+    });
+  };
+
+  const verifyCode = () => {
+    if (String(otp || "").trim() !== CLIENT_CODE) {
+      toast({
+        title: "Incorrect code",
+        description: "Ask the client for the code and try again.",
+        variant: "destructive",
+      });
       return;
     }
+    setVerified(true);
+    toast({ title: "Code verified — sale detail unlocked" });
+  };
+
+  const persistSale = async (d) => {
     setSaving(true);
     try {
-      const client = clients.find((c) => c.id === form.client_id);
-      const credit = Number(form.credit_amount);
-      const newBalance = (client?.balance || 0) + credit;
-      const overLimit =
-        client && credit > 0 && newBalance > (client.credit_limit || 0);
-      const totalQty = form.items.reduce(
-        (s, it) => s + Number(it.quantity || 0),
-        0,
-      );
-      const totalAmount = form.items.reduce(
-        (s, it) => s + Number(it.quantity || 0) * Number(it.unit_price || 0),
-        0,
-      );
-      const names = form.items
-        .map((it) => products.find((p) => p.id === it.product_id)?.name)
-        .filter(Boolean);
-
       const sale = await base44.entities.Sale.create({
         code: genCode("SAL"),
         dispatch_id: form.dispatch_id || "",
@@ -186,18 +360,21 @@ export default function Sales() {
         seller_type: form.seller_type,
         seller_name: isAgent ? myName : form.seller_name,
         client_id: form.client_id,
-        client_name: client?.name || "",
+        client_name: d.client?.name || "",
         date: form.date,
         cash_amount: Number(form.cash_amount),
-        credit_amount: credit,
+        credit_amount: d.credit,
         transfer_amount: Number(form.transfer_amount),
         transfer_proof_url: form.transfer_proof_url,
-        total_amount: totalAmount,
+        total_amount: d.totalAmount,
         product_name:
-          names.length > 1 ? `${names.length} items` : names[0] || "",
-        quantity: totalQty,
+          d.names.length > 1 ? `${d.names.length} items` : d.names[0] || "",
+        quantity: d.totalQty,
         unit_price: 0,
-        confirmation_status: "pending",
+        confirmation_status: "confirmed",
+        client_approved: true,
+        client_approved_by: myName,
+        client_approved_date: today(),
         transfer_status: Number(form.transfer_amount) > 0 ? "pending" : "none",
       });
 
@@ -218,36 +395,41 @@ export default function Sales() {
           ),
         });
       }
-      if (credit > 0) {
-        await base44.entities.Client.update(client.id, { balance: newBalance });
+      if (d.credit > 0) {
+        await base44.entities.Client.update(d.client.id, {
+          balance: d.newBalance,
+        });
       }
-      if (overLimit) {
+      if (d.overLimit) {
         toast({
           title: "Warning",
-          description: `Sale recorded — client credit limit exceeded. Balance now ${newBalance.toLocaleString()}.`,
+          description: `Sale approved & recorded — client credit limit exceeded. Balance now ${d.newBalance.toLocaleString()}.`,
           variant: "destructive",
         });
       } else {
-        toast({ title: "Sale recorded" });
+        toast({ title: "Sale approved by client & recorded" });
       }
       setOpen(false);
-      setForm({
-        seller_type: isAgent ? "agent" : "",
-        seller_name: isAgent ? myName : "",
-        client_id: "",
-        dispatch_id: "",
-        dispatch_code: "",
-        date: today(),
-        cash_amount: 0,
-        credit_amount: 0,
-        transfer_amount: 0,
-        transfer_proof_url: "",
-        items: [],
-      });
+      resetSale();
+      setForm(blankForm());
       await load();
     } finally {
       setSaving(false);
     }
+  };
+
+  const approveSale = () => {
+    if (draft) persistSale(draft);
+  };
+
+  const disapproveSale = () => {
+    toast({
+      title: "Sale disapproved by client",
+      description: "The sale was not recorded.",
+      variant: "destructive",
+    });
+    setOpen(false);
+    resetSale();
   };
 
   const confirmSale = async (sale) => {
@@ -275,7 +457,7 @@ export default function Sales() {
           <BackButton />
           <h1 className="text-2xl font-semibold tracking-tight">Sales</h1>
         </div>
-        <Button onClick={() => setOpen(true)} className="gap-2">
+        <Button onClick={openSale} className="gap-2">
           <Plus className="h-4 w-4" /> Record Sale
         </Button>
       </div>
@@ -394,6 +576,11 @@ export default function Sales() {
                     >
                       {r.confirmation_status}
                     </span>
+                    {r.client_approved && (
+                      <span className="ml-1 text-xs text-emerald-600">
+                        · client approved
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell>
                     {r.transfer_status === "pending" ? (
@@ -452,8 +639,11 @@ export default function Sales() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Record Sale</DialogTitle>
+            <DialogTitle>
+              {step === 2 ? "Client Approval" : "Record Sale"}
+            </DialogTitle>
           </DialogHeader>
+          {step === 1 && (
           <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
             {!isAgent && (
               <>
@@ -472,10 +662,18 @@ export default function Sales() {
                   >
                     <option value="">None — unassigned</option>
                     <option value="agent">Sales Agent</option>
-                    <option value="individual_distributor">
-                      Individual Distributor
-                    </option>
+                    {canRecordForDistributor && (
+                      <option value="individual_distributor">
+                        Individual Distributor
+                      </option>
+                    )}
                   </select>
+                  {!canRecordForDistributor && (
+                    <p className="text-xs text-muted-foreground">
+                      Individual distributors record their own sales — you can
+                      only record on behalf of yourself or a sales agent.
+                    </p>
+                  )}
                 </div>
                 {form.seller_type === "agent" && (
                   <div className="grid gap-1.5">
@@ -537,7 +735,7 @@ export default function Sales() {
             </div>
 
             <div className="grid gap-1.5">
-              <Label>Dispatch (optional)</Label>
+              <Label>Dispatch</Label>
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                 value={form.dispatch_id}
@@ -549,18 +747,28 @@ export default function Sales() {
                     ...form,
                     dispatch_id: e.target.value,
                     dispatch_code: x?.code || "",
+                    items: [],
                   });
+                  if (e.target.value) {
+                    toast({
+                      title: "Products locked to this dispatch",
+                      description:
+                        "You can only sell products carried on the selected dispatch, up to the stock left on it.",
+                    });
+                  }
                 }}
               >
                 <option value="">No dispatch</option>
-                {dispatches
-                  .filter((x) => !x.is_closed && x.product_name)
-                  .map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.code} — {x.product_name}
-                    </option>
-                  ))}
+                {usableDispatches.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.code} — {x.product_name}
+                  </option>
+                ))}
               </select>
+              <p className="text-xs text-muted-foreground">
+                Only market dispatches you're assigned to (and that are still
+                open) are listed.
+              </p>
             </div>
 
             <div>
@@ -589,9 +797,9 @@ export default function Sales() {
                         onChange={(e) => onProductPick(i, e.target.value)}
                       >
                         <option value="">Select</option>
-                        {products.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
+                        {productOptions.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.label}
                           </option>
                         ))}
                       </select>
@@ -601,9 +809,16 @@ export default function Sales() {
                       <Input
                         type="number"
                         value={it.quantity}
-                        onChange={(e) =>
-                          updateItem(i, { quantity: e.target.value })
-                        }
+                        onChange={(e) => {
+                          const q = Math.max(1, Number(e.target.value) || 0);
+                          const max = it.product_id
+                            ? availForProduct(it.product_id)
+                            : 0;
+                          updateItem(i, {
+                            quantity:
+                              it.product_id && max > 0 && q > max ? max : q,
+                          });
+                        }}
                       />
                     </div>
                     <div className="col-span-4 md:col-span-3 grid gap-1">
@@ -624,6 +839,21 @@ export default function Sales() {
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
+                    {form.dispatch_id && it.product_id && (
+                      <div className="col-span-12">
+                        <p
+                          className={
+                            Number(it.quantity) > availForProduct(it.product_id)
+                              ? "text-xs text-red-600"
+                              : "text-xs text-muted-foreground"
+                          }
+                        >
+                          {availForProduct(it.product_id) <= 0
+                            ? "No stock left on this dispatch"
+                            : `Available on this dispatch: ${availForProduct(it.product_id)} units`}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -686,13 +916,155 @@ export default function Sales() {
               />
             </div>
           </div>
+          )}
+          {step === 2 && draft && (
+            <div className="grid gap-4 py-2">
+              <div className="rounded-lg border bg-muted/40 p-4">
+                <p className="text-sm font-semibold">
+                  Verification code sent to {draft.client?.phone || draft.client?.name}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Ask the client for the code, then enter it to see the full sale
+                  detail before approving.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Input
+                    value={otp}
+                    disabled={verified}
+                    onChange={(e) => setOtp(e.target.value)}
+                    placeholder={`Code (demo: ${CLIENT_CODE})`}
+                    className="max-w-[200px]"
+                    inputMode="numeric"
+                  />
+                  {!verified ? (
+                    <Button variant="outline" onClick={verifyCode}>
+                      Verify
+                    </Button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                      <Check className="h-3 w-3" /> Code verified
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {verified && (
+                <div className="rounded-lg border p-4">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-1">
+                    <p className="text-sm font-medium">
+                      Sale detail — {draft.client?.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {form.date}
+                      {form.dispatch_code ? ` · ${form.dispatch_code}` : ""}
+                    </p>
+                  </div>
+                  <div className="rounded-md border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Product</TableHead>
+                          <TableHead>Qty</TableHead>
+                          <TableHead>Price</TableHead>
+                          <TableHead>Total</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {form.items.map((it, i) => {
+                          const p = products.find(
+                            (x) => x.id === it.product_id,
+                          );
+                          return (
+                            <TableRow key={i}>
+                              <TableCell className="font-medium">
+                                {p?.name || "—"}
+                              </TableCell>
+                              <TableCell>{it.quantity}</TableCell>
+                              <TableCell>
+                                {Number(it.unit_price || 0).toLocaleString()}
+                              </TableCell>
+                              <TableCell>
+                                {(
+                                  Number(it.quantity || 0) *
+                                  Number(it.unit_price || 0)
+                                ).toLocaleString()}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 text-sm">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Total</p>
+                      <p className="font-semibold">
+                        {(draft.totalAmount || 0).toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Cash</p>
+                      <p>{(form.cash_amount || 0).toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Credit</p>
+                      <p>{(draft.credit || 0).toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Transfer</p>
+                      <p>{(form.transfer_amount || 0).toLocaleString()}</p>
+                    </div>
+                  </div>
+                  {draft.overLimit && (
+                    <p className="mt-2 text-xs text-red-600">
+                      Client credit limit will be exceeded (balance after:{" "}
+                      {draft.newBalance.toLocaleString()}). The client
+                      approving will still record the sale.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
-            <Button onClick={save} disabled={saving}>
-              {saving ? "Saving…" : "Save Sale"}
-            </Button>
+            {step === 2 && draft ? (
+              <Button variant="ghost" onClick={discardSale}>
+                Discard
+              </Button>
+            ) : null}
+            {step === 1 ? (
+              <>
+                <DialogClose asChild>
+                  <Button variant="outline">Close</Button>
+                </DialogClose>
+                <Button onClick={requestApproval}>
+                  Request Client Approval
+                </Button>
+              </>
+            ) : !verified ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setStep(1);
+                  setDraft(null);
+                }}
+              >
+                Back
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="destructive"
+                  onClick={disapproveSale}
+                  disabled={saving}
+                >
+                  Disapprove
+                </Button>
+                <Button onClick={approveSale} disabled={saving}>
+                  {saving ? "Recording…" : "Approve & Record"}
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

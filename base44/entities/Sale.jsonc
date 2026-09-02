@@ -89,6 +89,21 @@
       "enum": ["none", "pending", "confirmed"],
       "default": "none",
     },
+    "client_approved": {
+      "type": "boolean",
+      "title": "Client Approved",
+      "default": false,
+      "description": "Set to true only after the client confirms the sale using the verification code.",
+    },
+    "client_approved_by": {
+      "type": "string",
+      "title": "Approved By",
+    },
+    "client_approved_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Client Approval Date",
+    },
     "date": {
       "type": "string",
       "format": "date",

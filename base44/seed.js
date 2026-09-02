@@ -811,6 +811,9 @@ module.exports = async function seed(base44) {
       total_amount: total,
       confirmation_status: s.conf,
       transfer_status: s.tStatus,
+      client_approved: s.conf === "confirmed",
+      client_approved_by: s.conf === "confirmed" ? uname(s.seller) : "",
+      client_approved_date: s.conf === "confirmed" ? s.date : "",
       date: s.date,
     };
   });
