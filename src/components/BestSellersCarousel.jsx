@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { Package, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const PALETTES = [
-  "from-sky-500 via-blue-600 to-indigo-800",
-  "from-amber-500 via-orange-600 to-rose-800",
-  "from-emerald-500 via-teal-600 to-cyan-800",
-  "from-rose-500 via-pink-600 to-fuchsia-800",
-  "from-violet-500 via-purple-600 to-indigo-800",
+const ACCENTS = [
+  "bg-amber-400",
+  "bg-violet-500",
+  "bg-sky-500",
+  "bg-emerald-500",
+  "bg-rose-500",
 ];
 
 const unitLabel = (p) =>
@@ -39,39 +40,39 @@ export default function BestSellersCarousel({ items = [] }) {
         const p = item.product || item.p || {};
         const unit = unitLabel(p);
         const sold = item.sold || 0;
-        const reason =
-          item.rank === 1
-            ? `Best seller — ${sold}${unit ? ` × ${unit}` : ""} sold`
-            : `Top ${item.rank} — ${sold}${unit ? ` × ${unit}` : ""} sold`;
         const active = i === idx;
         return (
-          <div
+          <Link
             key={p.id || i}
+            to={`/product/${p.id}`}
             aria-hidden={!active}
             className={cn(
-              "absolute inset-0 transition-opacity duration-700",
+              "absolute inset-0 block transition-opacity duration-700",
               active ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           >
             <div
-              className={cn(
-                "h-full w-full bg-gradient-to-br",
-                PALETTES[i % PALETTES.length],
-              )}
+              className="h-full w-full"
+              style={{ backgroundColor: "#BA1C1C" }}
             >
               <div className="flex h-full w-full">
                 <div className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-8">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur sm:text-xs">
+                  <span
+                    className={cn(
+                      "inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium text-white sm:text-xs",
+                      ACCENTS[i % ACCENTS.length],
+                    )}
+                  >
                     <TrendingUp className="h-3 w-3" />
                     BEST SELLER · #{item.rank}
                   </span>
 
                   <div>
                     <p className="text-[10px] uppercase tracking-widest text-white/70 sm:text-xs">
-                      Why this product
+                      {sold} sold{unit ? ` × ${unit}` : ""}
                     </p>
-                    <p className="mt-1 text-base font-semibold leading-snug text-white sm:text-xl lg:text-2xl">
-                      {reason}
+                    <p className="mt-1 line-clamp-2 text-xl font-bold leading-tight text-white sm:text-2xl lg:text-3xl">
+                      {p.name}
                     </p>
                   </div>
 
@@ -92,26 +93,23 @@ export default function BestSellersCarousel({ items = [] }) {
                   </div>
                 </div>
 
-                <div className="flex w-[50%] min-w-0 flex-col border-l border-white/10 p-2 sm:p-3">
-                  <div className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-xl bg-white">
+                <div className="flex w-[44%] min-w-0 items-center justify-center border-l border-white/10 p-2 sm:w-[40%] sm:p-4">
+                  <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-white">
                     {p.image_url ? (
                       <Image
                         src={p.image_url}
                         alt={p.name}
                         fittingType="contain"
-                        className="max-h-full max-w-full px-2"
+                        className="max-h-full w-full px-2"
                       />
                     ) : (
                       <Package className="h-12 w-12 text-slate-300 sm:h-20 sm:w-20" />
                     )}
                   </div>
-                  <h3 className="mt-2 w-full truncate text-center text-sm font-semibold text-white sm:text-base lg:text-lg">
-                    {p.name}
-                  </h3>
                 </div>
               </div>
             </div>
-          </div>
+          </Link>
         );
       })}
     </div>

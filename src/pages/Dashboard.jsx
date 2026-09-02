@@ -315,19 +315,21 @@ export default function Dashboard() {
           <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
             Quick actions
           </h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+          <div className="flex flex-wrap gap-3">
             {quick.map((a) => {
               const Icon = a.icon;
               return (
                 <Link
                   key={a.label}
                   to={a.to}
-                  className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-shadow hover:shadow-md"
+                  className="flex flex-1 items-center gap-3 rounded-xl border bg-card p-3 transition-shadow hover:shadow-md sm:min-w-[180px] sm:p-4"
                 >
-                  <Icon className="h-5 w-5 text-primary" />
-                  <div>
-                    <p className="text-sm font-medium">{a.label}</p>
-                    <p className="text-xs text-muted-foreground">{a.hint}</p>
+                  <Icon className="h-5 w-5 shrink-0 text-primary" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{a.label}</p>
+                    <p className="hidden text-xs text-muted-foreground sm:block">
+                      {a.hint}
+                    </p>
                   </div>
                 </Link>
               );

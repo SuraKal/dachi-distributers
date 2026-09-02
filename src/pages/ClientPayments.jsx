@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,8 +29,15 @@ import FilterSelect from "@/components/FilterSelect";
 import BackButton from "@/components/BackButton";
 import RowActions from "@/components/RowActions";
 import ProofInput from "@/components/ProofInput";
+import { useAuth } from "@/lib/AuthContext";
+import { accessibleDispatches } from "@/lib/dispatchAccess";
 
 export default function ClientPayments() {
+  const { user } = useAuth();
+  const role = user?.role || "admin";
+  const canApprovePayment = ["admin", "owner"].includes(role);
+  const [searchParams] = useSearchParams();
+  const lockedDispatch = searchParams.get("dispatch") || "";
   const [rows, setRows] = useState([]);
   const [clients, setClients] = useState([]);
   const [dispatches, setDispatches] = useState([]);
@@ -79,23 +87,39 @@ export default function ClientPayments() {
     load();
   }, []);
 
+  const appliedDispatch = useMemo(() => {
+    if (!lockedDispatch) return null;
+    return dispatches.find((x) => x.id === lockedDispatch) || null;
+  }, [dispatches, lockedDispatch]);
+
+  useEffect(() => {
+    if (!appliedDispatch) return;
+    const selected = dispatches.find((x) => x.id === lockedDispatch);
+    if (selected) {
+      setForm((f) => ({
+        ...f,
+        dispatch_id: selected.id,
+        dispatch_code: selected.code,
+      }));
+    }
+  }, [appliedDispatch, dispatches, lockedDispatch]);
+
   const save = async () => {
     setSaving(true);
     try {
       const client = clients.find((c) => c.id === form.client_id);
       const amount = Number(form.amount);
-      const isTransfer = form.method === "transfer";
+      const status = canApprovePayment ? "confirmed" : "pending";
       const payload = {
         ...form,
         amount,
         client_name: client?.name || "",
         dispatch_id: form.dispatch_id || "",
         dispatch_code: form.dispatch_code || "",
-        status: isTransfer ? "pending" : "confirmed",
+        status,
       };
       await base44.entities.ClientPayment.create(payload);
-      // cash confirmed immediately reduces balance
-      if (!isTransfer && amount > 0) {
+      if (status === "confirmed" && amount > 0) {
         await base44.entities.Client.update(client.id, {
           balance: Math.max(0, (client.balance || 0) - amount),
         });
@@ -273,7 +297,7 @@ export default function ClientPayments() {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    {r.status === "pending" && (
+                    {r.status === "pending" && canApprovePayment && (
                       <RowActions
                         items={[
                           {
@@ -283,6 +307,11 @@ export default function ClientPayments() {
                           },
                         ]}
                       />
+                    )}
+                    {r.status === "pending" && !canApprovePayment && (
+                      <span className="text-xs text-muted-foreground">
+                        Awaiting admin approval
+                      </span>
                     )}
                   </TableCell>
                 </TableRow>
@@ -339,10 +368,11 @@ export default function ClientPayments() {
               </div>
             </div>
             <div className="grid gap-1.5">
-              <Label>Dispatch (optional)</Label>
+              <Label>Dispatch {lockedDispatch ? "" : "(optional)"}</Label>
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                 value={form.dispatch_id}
+                disabled={!!lockedDispatch}
                 onChange={(e) => {
                   const x = dispatches.find((d) => d.id === e.target.value);
                   setForm({
@@ -352,9 +382,16 @@ export default function ClientPayments() {
                   });
                 }}
               >
-                <option value="">No dispatch</option>
-                {dispatches
-                  .filter((x) => !x.is_closed)
+                <option value="">
+                  {lockedDispatch
+                    ? "Dispatch locked for this payment"
+                    : "No dispatch"}
+                </option>
+                {accessibleDispatches(dispatches, user)
+                  .filter(
+                    (x) =>
+                      !x.is_closed || x.id === (appliedDispatch?.id || ""),
+                  )
                   .map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.code} — {x.manager_name || x.product_name}

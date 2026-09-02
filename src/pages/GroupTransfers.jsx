@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +35,8 @@ export default function GroupTransfers() {
   const { user } = useAuth();
   const me = user?.full_name || user?.phone;
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const lockedDispatch = searchParams.get("dispatch") || "";
   const [rows, setRows] = useState([]);
   const [products, setProducts] = useState([]);
   const [agents, setAgents] = useState([]);
@@ -84,6 +87,23 @@ export default function GroupTransfers() {
   useEffect(() => {
     load();
   }, []);
+
+  const appliedDispatch = useMemo(() => {
+    if (!lockedDispatch) return null;
+    return dispatches.find((x) => x.id === lockedDispatch) || null;
+  }, [dispatches, lockedDispatch]);
+
+  useEffect(() => {
+    if (!appliedDispatch) return;
+    const selected = dispatches.find((x) => x.id === lockedDispatch);
+    if (selected) {
+      setForm((f) => ({
+        ...f,
+        dispatch_id: selected.id,
+        dispatch_code: selected.code,
+      }));
+    }
+  }, [appliedDispatch, dispatches, lockedDispatch]);
 
   const toggleAgent = (id) => {
     setForm((f) => ({
@@ -288,10 +308,11 @@ export default function GroupTransfers() {
               </div>
             </div>
             <div className="grid gap-1.5">
-              <Label>Dispatch (optional)</Label>
+              <Label>Dispatch {lockedDispatch ? "" : "(optional)"}</Label>
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                 value={form.dispatch_id}
+                disabled={!!lockedDispatch}
                 onChange={(e) => {
                   const x = dispatches.find((d) => d.id === e.target.value);
                   setForm({
@@ -301,9 +322,16 @@ export default function GroupTransfers() {
                   });
                 }}
               >
-                <option value="">No dispatch</option>
+                <option value="">
+                  {lockedDispatch
+                    ? "Dispatch locked for this movement"
+                    : "No dispatch"}
+                </option>
                 {dispatches
-                  .filter((x) => !x.is_closed)
+                  .filter(
+                    (x) =>
+                      !x.is_closed || x.id === (appliedDispatch?.id || ""),
+                  )
                   .map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.code} — {x.manager_name}

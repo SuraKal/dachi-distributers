@@ -87,7 +87,7 @@ const AuthenticatedApp = () => {
           <Route
             path="/products"
             element={
-              <RoleRoute roles={["admin", "owner", "sales_manager", "store_manager"]}>
+              <RoleRoute roles={["admin", "owner", "store_manager"]}>
                 <Products />
               </RoleRoute>
             }
@@ -95,12 +95,19 @@ const AuthenticatedApp = () => {
           <Route
             path="/product/:id"
             element={
-              <RoleRoute roles={["admin", "owner", "sales_manager", "store_manager"]}>
+              <RoleRoute roles={["admin", "owner", "store_manager"]}>
                 <ProductDetail />
               </RoleRoute>
             }
           />
-          <Route path="/clients" element={<Clients />} />
+          <Route
+            path="/clients"
+            element={
+              <RoleRoute roles={["admin", "owner", "sales_manager", "sales_agent"]}>
+                <Clients />
+              </RoleRoute>
+            }
+          />
           <Route
             path="/individual-distributors"
             element={
@@ -141,7 +148,7 @@ const AuthenticatedApp = () => {
           <Route
             path="/client-payments"
             element={
-              <RoleRoute roles={["admin", "owner", "sales_manager"]}>
+              <RoleRoute roles={["admin", "owner", "sales_manager", "sales_agent"]}>
                 <ClientPayments />
               </RoleRoute>
             }
@@ -163,7 +170,14 @@ const AuthenticatedApp = () => {
               </RoleRoute>
             }
           />
-          <Route path="/clients/:id" element={<ClientDetail />} />
+          <Route
+            path="/clients/:id"
+            element={
+              <RoleRoute roles={["admin", "owner", "sales_manager", "sales_agent"]}>
+                <ClientDetail />
+              </RoleRoute>
+            }
+          />
           <Route
             path="/individual-distributors/:id"
             element={

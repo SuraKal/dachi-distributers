@@ -64,6 +64,7 @@ export default function ProductDetail() {
   const [dspItems, setDspItems] = useState([]);
   const [returns, setReturns] = useState([]);
   const [hist, setHist] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
 
   const [tab, setTab] = useState("overview");
 
@@ -87,6 +88,7 @@ export default function ProductDetail() {
     date: today(),
   });
   const [restockSaving, setRestockSaving] = useState(false);
+  const [sourceOther, setSourceOther] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -99,6 +101,7 @@ export default function ProductDetail() {
         allDspItems,
         allReturns,
         adjustments,
+        suppliers,
       ] = await Promise.all([
         base44.entities.SaleItem.list("-created_date", 1000).catch(() => []),
         base44.entities.Sale.list("-created_date", 200).catch(() => []),
@@ -108,6 +111,7 @@ export default function ProductDetail() {
         base44.entities.StockAdjustment.filter({ product_id: id }).catch(
           () => [],
         ),
+        base44.entities.Supplier.list().catch(() => []),
       ]);
       setP(prod);
       setSaleItems(
@@ -122,6 +126,7 @@ export default function ProductDetail() {
           (b.date || "").localeCompare(a.date || ""),
         ),
       );
+      setSuppliers(suppliers || []);
     } finally {
       setLoading(false);
     }
@@ -162,7 +167,8 @@ export default function ProductDetail() {
       const returned = returns
         .filter(
           (r) =>
-            (r.dispatch_id === did || (d && r.dispatch_code === d.code)),
+            (r.dispatch_id === did || (d && r.dispatch_code === d.code)) &&
+            r.status === "approved",
         )
         .reduce((a, x) => a + (x.quantity || 0), 0);
       rows.push({
@@ -185,7 +191,9 @@ export default function ProductDetail() {
       (a, x) => a + (x.line_total || (x.quantity || 0) * (x.unit_price || 0)),
       0,
     );
-    const returnedQty = returns.reduce((a, x) => a + (x.quantity || 0), 0);
+    const returnedQty = returns
+      .filter((x) => x.status === "approved")
+      .reduce((a, x) => a + (x.quantity || 0), 0);
     const activeQty = dispatchRows
       .filter((r) => r.dispatch && !r.dispatch.is_closed)
       .reduce((a, x) => a + x.dispatched, 0);
@@ -269,6 +277,7 @@ export default function ProductDetail() {
       });
       toast({ title: `Restocked ${qty} ${unitLabel || "units"}` });
       setRestock({ qty: "", source: "", reference: "", date: today() });
+      setSourceOther(false);
       await load();
     } finally {
       setRestockSaving(false);
@@ -627,13 +636,39 @@ export default function ProductDetail() {
               </div>
               <div className="grid gap-1.5">
                 <Label>Source</Label>
-                <Input
-                  value={restock.source}
-                  onChange={(e) =>
-                    setRestock({ ...restock, source: e.target.value })
-                  }
-                  placeholder="Supplier / location"
-                />
+                <select
+                  className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={sourceOther ? "__other__" : restock.source}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === "__other__") {
+                      setSourceOther(true);
+                      setRestock({ ...restock, source: "" });
+                    } else {
+                      setSourceOther(false);
+                      setRestock({ ...restock, source: v });
+                    }
+                  }}
+                >
+                  <option value="">Select supplier</option>
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.name}>
+                      {s.name}
+                    </option>
+                  ))}
+                  <option value="__other__">
+                    Other (type manually)…
+                  </option>
+                </select>
+                {sourceOther && (
+                  <Input
+                    value={restock.source}
+                    onChange={(e) =>
+                      setRestock({ ...restock, source: e.target.value })
+                    }
+                    placeholder="Supplier / location"
+                  />
+                )}
               </div>
               <div className="grid gap-1.5">
                 <Label>Reference / Note</Label>

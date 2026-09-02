@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,6 +30,8 @@ import BackButton from "@/components/BackButton";
 import RowActions from "@/components/RowActions";
 
 export default function Disputes() {
+  const [searchParams] = useSearchParams();
+  const lockedDispatch = searchParams.get("dispatch") || "";
   const [rows, setRows] = useState([]);
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -75,6 +78,23 @@ export default function Disputes() {
   useEffect(() => {
     load();
   }, []);
+
+  const appliedDispatch = useMemo(() => {
+    if (!lockedDispatch) return null;
+    return dispatches.find((x) => x.id === lockedDispatch) || null;
+  }, [dispatches, lockedDispatch]);
+
+  useEffect(() => {
+    if (!appliedDispatch) return;
+    const selected = dispatches.find((x) => x.id === lockedDispatch);
+    if (selected) {
+      setForm((f) => ({
+        ...f,
+        dispatch_id: selected.id,
+        dispatch_code: selected.code,
+      }));
+    }
+  }, [appliedDispatch, dispatches, lockedDispatch]);
 
   const save = async () => {
     setSaving(true);
@@ -258,10 +278,11 @@ export default function Disputes() {
               </select>
             </div>
             <div className="grid gap-1.5">
-              <Label>Dispatch (optional)</Label>
+              <Label>Dispatch {lockedDispatch ? "" : "(optional)"}</Label>
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                 value={form.dispatch_id}
+                disabled={!!lockedDispatch}
                 onChange={(e) => {
                   const x = dispatches.find(
                     (d) => d.id === e.target.value,
@@ -273,9 +294,16 @@ export default function Disputes() {
                   });
                 }}
               >
-                <option value="">No dispatch</option>
+                <option value="">
+                  {lockedDispatch
+                    ? "Dispatch locked for this dispute"
+                    : "No dispatch"}
+                </option>
                 {dispatches
-                  .filter((x) => !x.is_closed)
+                  .filter(
+                    (x) =>
+                      !x.is_closed || x.id === (appliedDispatch?.id || ""),
+                  )
                   .map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.code} — {x.product_name}

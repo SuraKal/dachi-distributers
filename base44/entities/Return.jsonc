@@ -5,6 +5,7 @@
     "dispatch_id": {
       "type": "string",
       "title": "Dispatch",
+      "description": "Every return must be linked to a dispatch.",
     },
     "dispatch_code": {
       "type": "string",
@@ -24,6 +25,7 @@
       "title": "From Type",
       "enum": [
         "admin",
+        "store_manager",
         "sales_manager",
         "sales_agent",
         "individual_distributor",
@@ -34,6 +36,7 @@
       "title": "To Type",
       "enum": [
         "admin",
+        "store_manager",
         "sales_manager",
         "sales_agent",
         "individual_distributor",
@@ -63,11 +66,31 @@
       "type": "string",
       "title": "Reason",
     },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "default": "pending",
+      "enum": ["pending", "approved", "rejected"],
+      "description": "Returns require store-manager approval before stock is added back.",
+    },
+    "approved_by": {
+      "type": "string",
+      "title": "Approved By",
+    },
+    "approved_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Approved Date",
+    },
+    "reject_reason": {
+      "type": "string",
+      "title": "Reject Reason",
+    },
     "date": {
       "type": "string",
       "format": "date",
       "title": "Date",
     },
   },
-  "required": ["product_id", "quantity", "date"],
+  "required": ["dispatch_id", "product_id", "quantity", "date"],
 }

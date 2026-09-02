@@ -76,6 +76,8 @@ export default function Products() {
     date: today(),
   });
   const [adjSaving, setAdjSaving] = useState(false);
+  const [suppliers, setSuppliers] = useState([]);
+  const [sourceOther, setSourceOther] = useState(false);
 
   const [histOpen, setHistOpen] = useState(false);
   const [histProduct, setHistProduct] = useState(null);
@@ -98,12 +100,14 @@ export default function Products() {
   const load = async () => {
     setLoading(true);
     try {
-      const [prods, dspItems, dis, saleItems] = await Promise.all([
+      const [prods, dspItems, dis, saleItems, suppliers] = await Promise.all([
         base44.entities.Product.list("-created_date", 200),
         base44.entities.DispatchItem.list("-created_date", 1000),
         base44.entities.Dispatch.list("-created_date", 500),
         base44.entities.SaleItem.list("-created_date", 1000),
+        base44.entities.Supplier.list().catch(() => []),
       ]);
+      setSuppliers(suppliers || []);
       const closed = new Set(
         dis.filter((x) => x.is_closed).map((x) => x.id),
       );
@@ -189,6 +193,7 @@ export default function Products() {
       date: today(),
     });
     setAdjOpen(true);
+    setSourceOther(false);
   };
   const saveAdjust = async () => {
     setAdjSaving(true);
@@ -520,11 +525,37 @@ export default function Products() {
             </div>
             <div className="grid gap-1.5">
               <Label>Source</Label>
-              <Input
-                value={adj.source}
-                onChange={(e) => setAdj({ ...adj, source: e.target.value })}
-                placeholder="Supplier / location"
-              />
+              <select
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                value={sourceOther ? "__other__" : adj.source}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "__other__") {
+                    setSourceOther(true);
+                    setAdj({ ...adj, source: "" });
+                  } else {
+                    setSourceOther(false);
+                    setAdj({ ...adj, source: v });
+                  }
+                }}
+              >
+                <option value="">Select supplier</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.name}>
+                    {s.name}
+                  </option>
+                ))}
+                <option value="__other__">Other (type manually)…</option>
+              </select>
+              {sourceOther && (
+                <Input
+                  value={adj.source}
+                  onChange={(e) =>
+                    setAdj({ ...adj, source: e.target.value })
+                  }
+                  placeholder="Supplier / location"
+                />
+              )}
             </div>
             <div className="grid gap-1.5">
               <Label>Reference / Note</Label>

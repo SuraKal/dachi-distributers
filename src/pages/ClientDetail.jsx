@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table";
 import { Flag } from "lucide-react";
 import usePagination from "@/components/PaginationControls";
+import { useAuth } from "@/lib/AuthContext";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const genCode = (p) =>
@@ -32,6 +33,10 @@ const genCode = (p) =>
 export default function ClientDetail() {
   const { id } = useParams();
   const { toast } = useToast();
+  const { user } = useAuth();
+  const role = user?.role || "admin";
+  const canFlagDispute = ["admin", "owner"].includes(role);
+  const canSeePayments = ["admin", "owner"].includes(role);
   const [client, setClient] = useState(null);
   const [sales, setSales] = useState([]);
   const [payments, setPayments] = useState([]);
@@ -120,13 +125,15 @@ export default function ClientDetail() {
             <b>{(client.balance || 0).toLocaleString()}</b>
           </p>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => setFlagOpen(true)}
-          className="gap-2"
-        >
-          <Flag className="h-4 w-4" /> Flag Dispute
-        </Button>
+        {canFlagDispute && (
+          <Button
+            variant="outline"
+            onClick={() => setFlagOpen(true)}
+            className="gap-2"
+          >
+            <Flag className="h-4 w-4" /> Flag Dispute
+          </Button>
+        )}
       </div>
 
       <h2 className="text-lg font-semibold mb-2">Sales History</h2>
@@ -171,41 +178,47 @@ export default function ClientDetail() {
       </div>
       <pSales.Pag />
 
-      <h2 className="text-lg font-semibold mb-2">Payments</h2>
-      <div className="rounded-xl border bg-card mb-6 overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Method</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {payments.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className="text-center text-muted-foreground py-6"
-                >
-                  No payments.
-                </TableCell>
-              </TableRow>
-            ) : (
-              pPayments.pageItems.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>{r.date}</TableCell>
-                  <TableCell>{(r.amount || 0).toLocaleString()}</TableCell>
-                  <TableCell>{r.method}</TableCell>
-                  <TableCell>{r.status}</TableCell>
+      {/* Payment history is admin/owner only — sales roles record payments on the
+          Client Payments page and must not see collection history here. */}
+      {canSeePayments && (
+        <>
+          <h2 className="text-lg font-semibold mb-2">Payments</h2>
+          <div className="rounded-xl border bg-card mb-6 overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Method</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      <pPayments.Pag />
+              </TableHeader>
+              <TableBody>
+                {payments.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={4}
+                      className="text-center text-muted-foreground py-6"
+                    >
+                      No payments.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  pPayments.pageItems.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell>{r.date}</TableCell>
+                      <TableCell>{(r.amount || 0).toLocaleString()}</TableCell>
+                      <TableCell>{r.method}</TableCell>
+                      <TableCell>{r.status}</TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          <pPayments.Pag />
+        </>
+      )}
 
       <h2 className="text-lg font-semibold mb-2">Disputes</h2>
       <div className="rounded-xl border bg-card">

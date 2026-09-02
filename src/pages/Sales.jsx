@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,10 +44,14 @@ const CLIENT_CODE = "12345";
 
 export default function Sales() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const lockedDispatch = searchParams.get("dispatch") || "";
   const role = user?.role || "admin";
   const myName = user?.full_name || user?.phone;
   const isAgent = role === "sales_agent";
   const isManager = role === "sales_manager";
+  const canRecord = ["admin", "owner", "sales_manager", "sales_agent"].includes(role);
+  const canConfirm = ["admin", "owner", "store_manager"].includes(role);
   const canRecordForDistributor = ["admin", "owner"].includes(role);
   const seesAllDispatches = ["admin", "owner", "store_manager"].includes(role);
   const blankForm = () => ({
@@ -136,13 +141,27 @@ export default function Sales() {
     setDispatches(
       isAgent
         ? dis.filter((x) => (x.agent_ids || "").split(",").includes(user.id))
-        : dis,
+        : isManager
+          ? dis.filter((x) => x.manager_id === user.id)
+          : dis,
     );
     setLoading(false);
   };
   useEffect(() => {
     load();
   }, []);
+
+  useEffect(() => {
+    if (!lockedDispatch || form.dispatch_id) return;
+    const d = dispatches.find((x) => x.id === lockedDispatch);
+    if (d) {
+      setForm((f) => ({
+        ...f,
+        dispatch_id: d.id,
+        dispatch_code: d.code,
+      }));
+    }
+  }, [dispatches, lockedDispatch, form.dispatch_id]);
 
   const canSeeDispatch = (x) =>
     seesAllDispatches ||
@@ -196,7 +215,8 @@ export default function Sales() {
         .filter(
           (r) =>
             (r.dispatch_id === did || r.dispatch_code === d.code) &&
-            r.product_id === line.product_id,
+            r.product_id === line.product_id &&
+            r.status === "approved",
         )
         .reduce((a, x) => a + (x.quantity || 0), 0);
       map.set(line.product_id, {
@@ -266,8 +286,10 @@ export default function Sales() {
     setOpen(false);
   };
 
+  const isDistributorSale = form.seller_type === "individual_distributor";
+
   const computeDraft = () => {
-    if (!form.client_id) {
+    if (!isDistributorSale && !form.client_id) {
       toast({ title: "Select a client", variant: "destructive" });
       return null;
     }
@@ -327,6 +349,10 @@ export default function Sales() {
   const requestApproval = () => {
     const d = computeDraft();
     if (!d) return;
+    if (isDistributorSale) {
+      persistSale(d);
+      return;
+    }
     setDraft(d);
     setOtp("");
     setVerified(false);
@@ -359,8 +385,10 @@ export default function Sales() {
         dispatch_code: form.dispatch_code || "",
         seller_type: form.seller_type,
         seller_name: isAgent ? myName : form.seller_name,
-        client_id: form.client_id,
-        client_name: d.client?.name || "",
+        client_id: isDistributorSale ? "" : form.client_id,
+        client_name: isDistributorSale
+          ? form.seller_name
+          : d.client?.name || "",
         date: form.date,
         cash_amount: Number(form.cash_amount),
         credit_amount: d.credit,
@@ -372,9 +400,9 @@ export default function Sales() {
         quantity: d.totalQty,
         unit_price: 0,
         confirmation_status: "confirmed",
-        client_approved: true,
-        client_approved_by: myName,
-        client_approved_date: today(),
+        client_approved: isDistributorSale ? false : true,
+        client_approved_by: isDistributorSale ? "" : myName,
+        client_approved_date: isDistributorSale ? "" : today(),
         transfer_status: Number(form.transfer_amount) > 0 ? "pending" : "none",
       });
 
@@ -395,12 +423,14 @@ export default function Sales() {
           ),
         });
       }
-      if (d.credit > 0) {
+      if (d.credit > 0 && !isDistributorSale) {
         await base44.entities.Client.update(d.client.id, {
           balance: d.newBalance,
         });
       }
-      if (d.overLimit) {
+      if (isDistributorSale) {
+        toast({ title: "Distributor sale recorded" });
+      } else if (d.overLimit) {
         toast({
           title: "Warning",
           description: `Sale approved & recorded — client credit limit exceeded. Balance now ${d.newBalance.toLocaleString()}.`,
@@ -457,9 +487,11 @@ export default function Sales() {
           <BackButton />
           <h1 className="text-2xl font-semibold tracking-tight">Sales</h1>
         </div>
-        <Button onClick={openSale} className="gap-2">
-          <Plus className="h-4 w-4" /> Record Sale
-        </Button>
+        {canRecord && (
+          <Button onClick={openSale} className="gap-2">
+            <Plus className="h-4 w-4" /> Record Sale
+          </Button>
+        )}
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
@@ -603,7 +635,7 @@ export default function Sales() {
                           icon: <Eye className="h-4 w-4" />,
                           onClick: () => openItems(r),
                         },
-                        ...(r.confirmation_status === "pending" && !isAgent
+                        ...(r.confirmation_status === "pending" && canConfirm
                           ? [
                               { divider: true },
                               {
@@ -613,7 +645,7 @@ export default function Sales() {
                               },
                             ]
                           : []),
-                        ...(r.transfer_status === "pending" && !isAgent
+                        ...(r.transfer_status === "pending" && canConfirm
                           ? [
                               { divider: true },
                               {
@@ -640,7 +672,7 @@ export default function Sales() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {step === 2 ? "Client Approval" : "Record Sale"}
+              {step === 2 ? "Client Approval" : isDistributorSale ? "Record Distributor Sale" : "Record Sale"}
             </DialogTitle>
           </DialogHeader>
           {step === 1 && (
@@ -724,8 +756,13 @@ export default function Sales() {
                 onChange={(e) =>
                   setForm({ ...form, client_id: e.target.value })
                 }
+                disabled={isDistributorSale}
               >
-                <option value="">Select client</option>
+                <option value="">
+                  {isDistributorSale
+                    ? "The distributor sells directly — no client"
+                    : "Select client"}
+                </option>
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} ({c.type})
@@ -739,6 +776,7 @@ export default function Sales() {
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                 value={form.dispatch_id}
+                disabled={!!lockedDispatch}
                 onChange={(e) => {
                   const x = dispatches.find(
                     (d) => d.id === e.target.value,
@@ -766,8 +804,9 @@ export default function Sales() {
                 ))}
               </select>
               <p className="text-xs text-muted-foreground">
-                Only market dispatches you're assigned to (and that are still
-                open) are listed.
+                {lockedDispatch
+                  ? "Dispatch locked — this sale is recorded inside the selected dispatch."
+                  : "Only market dispatches you're assigned to (and that are still open) are listed."}
               </p>
             </div>
 
@@ -1038,7 +1077,9 @@ export default function Sales() {
                   <Button variant="outline">Close</Button>
                 </DialogClose>
                 <Button onClick={requestApproval}>
-                  Request Client Approval
+                  {isDistributorSale
+                    ? "Record Distributor Sale"
+                    : "Request Client Approval"}
                 </Button>
               </>
             ) : !verified ? (

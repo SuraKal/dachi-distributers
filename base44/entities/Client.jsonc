@@ -30,6 +30,13 @@
       "type": "string",
       "title": "Registered By",
     },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": ["approved", "unapproved"],
+      "default": "unapproved",
+      "description": "Clients registered by a sales manager start unapproved until an admin approves them.",
+    },
   },
   "required": ["name", "phone", "type"],
 }

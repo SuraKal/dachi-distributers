@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import BackButton from "@/components/BackButton";
 import { useToast } from "@/components/ui/use-toast";
 import { Lock, LockOpen, BadgeCheck } from "lucide-react";
-import { notifyStoreManagers } from "@/lib/notify";
+import { notifyStoreManagers, notifyAdmins } from "@/lib/notify";
 import {
   Table,
   TableBody,
@@ -156,9 +156,35 @@ export default function DispatchDetail() {
     d &&
     ["admin", "store_manager"].includes(role) &&
     (d.status === "accepted" || d.status === "completed");
+  const canRecordSale = ["admin", "owner", "sales_manager", "sales_agent"].includes(role);
+  const canRecordReturn = ["admin", "owner", "store_manager", "sales_manager", "sales_agent"].includes(role);
+  const canOpenDispute = ["admin", "owner"].includes(role);
+  const canRecordPayment = ["admin", "owner", "sales_manager"].includes(role);
+  const canGroupMovements = ["admin", "owner", "sales_manager", "store_manager"].includes(role);
 
   const toggleClosed = async () => {
     const closing = !d.is_closed;
+    if (closing) {
+      const financials = {
+        cash: sales.reduce((a, s) => a + (s.cash_amount || 0), 0),
+        credit: sales.reduce((a, s) => a + (s.credit_amount || 0), 0),
+        transfer: sales.reduce((a, s) => a + (s.transfer_amount || 0), 0),
+      };
+      await notifyAdmins(users, {
+        type: "dispatch_closed",
+        title: `Dispatch ${d.code} closed — report sent`,
+        message: `${d.code}: ${totalSold ?? 0} sold, ${totalReturned ?? 0} returned, ${totalRemaining ?? 0} remaining — cash ${financials.cash.toLocaleString()}, credit ${financials.credit.toLocaleString()}, transfer ${financials.transfer.toLocaleString()}.`,
+        dispatch_id: id,
+        dispatch_code: d.code,
+      });
+      await notifyStoreManagers(users, {
+        type: "dispatch_closed",
+        title: `Dispatch ${d.code} closed`,
+        message: `Dispatch ${d.code} was closed by ${me}. Final: ${totalSold ?? 0} sold, ${totalReturned ?? 0} returned, ${totalRemaining ?? 0} remaining.`,
+        dispatch_id: id,
+        dispatch_code: d.code,
+      });
+    }
     await base44.entities.Dispatch.update(id, {
       is_closed: closing,
       closed_by: closing ? me : "",
@@ -193,7 +219,8 @@ export default function DispatchDetail() {
         .filter(
           (r) =>
             (r.dispatch_id === id || r.dispatch_code === d.code) &&
-            r.product_id === it.product_id,
+            r.product_id === it.product_id &&
+            r.status === "approved",
         )
         .reduce((a, x) => a + (x.quantity || 0), 0);
       return {
@@ -210,6 +237,16 @@ export default function DispatchDetail() {
   const totalSold = ledger.reduce((a, x) => a + (x.sold || 0), 0);
   const totalReturned = ledger.reduce((a, x) => a + (x.returned || 0), 0);
   const totalRemaining = ledger.reduce((a, x) => a + (x.remaining || 0), 0);
+
+  const finance = useMemo(() => {
+    const sum = (k) => sales.reduce((a, s) => a + (s[k] || 0), 0);
+    return {
+      cash: sum("cash_amount"),
+      credit: sum("credit_amount"),
+      transfer: sum("transfer_amount"),
+      total: sum("total_amount"),
+    };
+  }, [sales]);
 
   const tabs = [
     { key: "ledger", label: "Stock ledger", count: ledger.length },
@@ -462,6 +499,40 @@ export default function DispatchDetail() {
         </div>
       </div>
 
+      <div className="rounded-xl border bg-card p-4 mb-6">
+        <p className="text-xs text-muted-foreground mb-2">
+          Money accounted for by this dispatch (from linked sales)
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="text-xs text-muted-foreground">Total sales value</p>
+            <p className="font-medium">{(finance.total || 0).toLocaleString()}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Cash</p>
+            <p className="font-medium text-emerald-700">
+              {(finance.cash || 0).toLocaleString()}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Credit</p>
+            <p className="font-medium text-amber-700">
+              {(finance.credit || 0).toLocaleString()}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Transfer</p>
+            <p className="font-medium">
+              {(finance.transfer || 0).toLocaleString()}
+            </p>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">
+          Verify these against the day's returns and client payments before
+          closing the dispatch.
+        </p>
+      </div>
+
       {d.note && (
         <p className="text-sm text-muted-foreground mb-6">
           {d.note}
@@ -479,56 +550,66 @@ export default function DispatchDetail() {
       )}
 
       <div className="flex flex-wrap gap-2 mb-6">
-        <Link to="/sales">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={d.is_closed}
-            title={d.is_closed ? "Dispatch closed" : ""}
-          >
-            Record Sale
-          </Button>
-        </Link>
-        <Link to="/returns">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={d.is_closed}
-            title={d.is_closed ? "Dispatch closed" : ""}
-          >
-            Record Return
-          </Button>
-        </Link>
-        <Link to="/disputes">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={d.is_closed}
-            title={d.is_closed ? "Dispatch closed" : ""}
-          >
-            Open Dispute
-          </Button>
-        </Link>
-        <Link to="/client-payments">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={d.is_closed}
-            title={d.is_closed ? "Dispatch closed" : ""}
-          >
-            Record Payment
-          </Button>
-        </Link>
-        <Link to="/group-movements">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={d.is_closed}
-            title={d.is_closed ? "Dispatch closed" : ""}
-          >
-            Group Movement
-          </Button>
-        </Link>
+        {canRecordSale && (
+          <Link to={`/sales?dispatch=${id}`}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={d.is_closed}
+              title={d.is_closed ? "Dispatch closed" : ""}
+            >
+              Record Sale
+            </Button>
+          </Link>
+        )}
+        {canRecordReturn && (
+          <Link to={`/returns?dispatch=${id}`}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={d.is_closed}
+              title={d.is_closed ? "Dispatch closed" : ""}
+            >
+              Record Return
+            </Button>
+          </Link>
+        )}
+        {canOpenDispute && (
+          <Link to={`/disputes?dispatch=${id}`}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={d.is_closed}
+              title={d.is_closed ? "Dispatch closed" : ""}
+            >
+              Open Dispute
+            </Button>
+          </Link>
+        )}
+        {canRecordPayment && (
+          <Link to={`/client-payments?dispatch=${id}`}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={d.is_closed}
+              title={d.is_closed ? "Dispatch closed" : ""}
+            >
+              Record Payment
+            </Button>
+          </Link>
+        )}
+        {canGroupMovements && (
+          <Link to={`/group-movements?dispatch=${id}`}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={d.is_closed}
+              title={d.is_closed ? "Dispatch closed" : ""}
+            >
+              Group Movement
+            </Button>
+          </Link>
+        )}
       </div>
 
       <div className="mb-6 flex flex-wrap gap-2">

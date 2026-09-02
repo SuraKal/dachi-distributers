@@ -32,6 +32,7 @@
     "client_id": {
       "type": "string",
       "title": "Client",
+      "description": "Empty for individual-distributor sales — those have no client verification.",
     },
     "client_name": {
       "type": "string",
@@ -110,5 +111,5 @@
       "title": "Date",
     },
   },
-  "required": ["client_id", "date"],
+  "required": ["date"],
 }

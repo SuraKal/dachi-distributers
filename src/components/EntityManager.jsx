@@ -37,9 +37,12 @@ import BackButton from "@/components/BackButton";
  * @param {Array<{ key: string; label: string; options: Array<{ value: any; label: string }> }>} [props.filters]
  * @param {Array<{ key: string; icon: React.ReactNode; title: string; onClick: (row: any) => void }>} [props.rowActions]
  * @param {(ctx: { reload: () => Promise<void> }) => React.ReactNode} [props.extraDialogs]
- * @param {(payload: any) => any} [props.onBeforeSave]
+ * @param {(row: any) => any} [props.onBeforeSave]
  * @param {string} [props.emptyMessage]
  * @param {(row: any) => string} [props.rowLink]
+ * @param {boolean} [props.canCreate]
+ * @param {boolean} [props.canEdit]
+ * @param {boolean} [props.canDelete]
  */
 export default function EntityManager({
   title,
@@ -52,6 +55,9 @@ export default function EntityManager({
   onBeforeSave,
   emptyMessage,
   rowLink,
+  canCreate = true,
+  canEdit = true,
+  canDelete = true,
 }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -139,9 +145,11 @@ export default function EntityManager({
           <BackButton />
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         </div>
-        <Button onClick={openAdd} className="gap-2">
-          <Plus className="h-4 w-4" /> Add
-        </Button>
+        {canCreate && (
+          <Button onClick={openAdd} className="gap-2">
+            <Plus className="h-4 w-4" /> Add
+          </Button>
+        )}
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
@@ -233,18 +241,22 @@ export default function EntityManager({
                           {a.icon}
                         </button>
                       ))}
-                      <button
-                        onClick={() => openEdit(row)}
-                        className="rounded p-1.5 hover:bg-accent"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => remove(row)}
-                        className="rounded p-1.5 hover:bg-accent text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {canEdit && (
+                        <button
+                          onClick={() => openEdit(row)}
+                          className="rounded p-1.5 hover:bg-accent"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => remove(row)}
+                          className="rounded p-1.5 hover:bg-accent text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

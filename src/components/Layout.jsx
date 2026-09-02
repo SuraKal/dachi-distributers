@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
+import { useNavBadges } from "@/lib/useNavBadges";
 import {
   LayoutDashboard,
   Package,
@@ -71,9 +72,14 @@ const navItems = [
     label: "Products",
     path: "/products",
     icon: Package,
-    roles: ["admin", "owner", "sales_manager", "store_manager"],
+    roles: ["admin", "owner", "store_manager"],
   },
-  { label: "Clients", path: "/clients", icon: Users, roles: allRoles },
+  {
+    label: "Clients",
+    path: "/clients",
+    icon: Users,
+    roles: ["admin", "owner", "sales_manager", "sales_agent"],
+  },
   {
     label: "Individual Distributors",
     path: "/individual-distributors",
@@ -99,7 +105,7 @@ const navItems = [
     label: "Client Payments",
     path: "/client-payments",
     icon: Wallet,
-    roles: ["admin", "owner", "sales_manager"],
+    roles: ["admin", "owner", "sales_manager", "sales_agent"],
   },
   {
     label: "Disputes",
@@ -118,7 +124,16 @@ const navItems = [
 
 const PRIMARY_NAV_KEYS = ["/", "/clients", "/sales", "/dispatch"];
 
-function BottomNavigation({ user, location, onLogout }) {
+const BadgePill = ({ count }) => {
+  if (!count || count <= 0) return null;
+  return (
+    <span className="ml-auto inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm">
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+};
+
+function BottomNavigation({ user, location, onLogout, badges }) {
   const [moreOpen, setMoreOpen] = useState(false);
 
   const filteredItems = navItems.filter((item) =>
@@ -144,6 +159,11 @@ function BottomNavigation({ user, location, onLogout }) {
   const handleNavClick = (path) => {
     if (moreOpen) setMoreOpen(false);
   };
+
+  const moreBadgeTotal = moreItems.reduce(
+    (sum, it) => sum + (badges[it.path] || 0),
+    0,
+  );
 
   return (
     <>
@@ -173,6 +193,7 @@ function BottomNavigation({ user, location, onLogout }) {
           {primaryItems.map((item) => {
             const active = location.pathname === item.path;
             const Icon = item.icon;
+            const badge = badges[item.path] || 0;
             return (
               <Link
                 key={item.path}
@@ -181,7 +202,7 @@ function BottomNavigation({ user, location, onLogout }) {
                 className="relative z-10 flex flex-col items-center justify-center gap-0.5 px-1 py-2"
                 aria-current={active ? "page" : undefined}
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-full">
+                <span className="relative flex h-11 w-11 items-center justify-center rounded-full">
                   <Icon
                     className={cn(
                       "h-5 w-5 transition-all duration-300",
@@ -191,6 +212,11 @@ function BottomNavigation({ user, location, onLogout }) {
                     )}
                     aria-hidden="true"
                   />
+                  {badge > 0 && (
+                    <span className="absolute -right-1 -top-0.5 inline-flex min-w-[1.05rem] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-4 text-white">
+                      {badge > 99 ? "99+" : badge}
+                    </span>
+                  )}
                 </span>
                 <span
                   className={cn(
@@ -209,7 +235,7 @@ function BottomNavigation({ user, location, onLogout }) {
                 className="relative z-10 flex flex-col items-center justify-center gap-0.5 px-1 py-2"
                 aria-label="More navigation options"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-full">
+                <span className="relative flex h-11 w-11 items-center justify-center rounded-full">
                   <MoreHorizontal
                     className={cn(
                       "h-5 w-5 transition-all duration-300",
@@ -219,6 +245,11 @@ function BottomNavigation({ user, location, onLogout }) {
                     )}
                     aria-hidden="true"
                   />
+                  {moreBadgeTotal > 0 && (
+                    <span className="absolute -right-1 -top-0.5 inline-flex min-w-[1.05rem] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-4 text-white">
+                      {moreBadgeTotal > 99 ? "99+" : moreBadgeTotal}
+                    </span>
+                  )}
                 </span>
                 <span
                   className={cn(
@@ -244,6 +275,7 @@ function BottomNavigation({ user, location, onLogout }) {
                 {moreItems.map((item) => {
                   const active = location.pathname === item.path;
                   const Icon = item.icon;
+                  const badge = badges[item.path] || 0;
                   return (
                     <Link
                       key={item.path}
@@ -258,6 +290,9 @@ function BottomNavigation({ user, location, onLogout }) {
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       {item.label}
+                      {badge > 0 && (
+                        <BadgePill count={badge} />
+                      )}
                     </Link>
                   );
                 })}
@@ -283,7 +318,7 @@ function BottomNavigation({ user, location, onLogout }) {
   );
 }
 
-function DesktopSidebar({ user, location, onLogout }) {
+function DesktopSidebar({ user, location, onLogout, badges }) {
   const filteredItems = navItems.filter((item) =>
     item.roles.includes(user?.role || "admin"),
   );
@@ -300,6 +335,7 @@ function DesktopSidebar({ user, location, onLogout }) {
         {filteredItems.map((item) => {
           const active = location.pathname === item.path;
           const Icon = item.icon;
+          const badge = badges[item.path] || 0;
           return (
             <Link
               key={item.path}
@@ -313,6 +349,7 @@ function DesktopSidebar({ user, location, onLogout }) {
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               {item.label}
+              {badge > 0 && <BadgePill count={badge} />}
             </Link>
           );
         })}
@@ -336,6 +373,7 @@ function DesktopSidebar({ user, location, onLogout }) {
 export default function Layout() {
   const location = useLocation();
   const { user, logout } = useAuth();
+  const badges = useNavBadges(user, location.pathname);
 
   const handleLogout = async () => {
     logout(true);
@@ -347,6 +385,7 @@ export default function Layout() {
         user={user}
         location={location}
         onLogout={handleLogout}
+        badges={badges}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -384,6 +423,7 @@ export default function Layout() {
         user={user}
         location={location}
         onLogout={handleLogout}
+        badges={badges}
       />
     </div>
   );

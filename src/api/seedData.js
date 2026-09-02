@@ -137,11 +137,11 @@ export function buildSeedData() {
   const P = (i) => products[i];
 
   const clients = [
-    { id: "c-1", name: "Addis Mini Mart", phone: "+251772100001", type: "shop", credit_limit: 500000, balance: 180000, registered_by_id: pickUser(agents, 0).id },
-    { id: "c-2", name: "Merkato Supermarket", phone: "+251772100002", type: "supermarket", credit_limit: 1000000, balance: 420000, registered_by_id: pickUser(agents, 0).id },
-    { id: "c-3", name: "Dawit Tadesse", phone: "+251772100003", type: "individual", credit_limit: 100000, balance: 35000, registered_by_id: pickUser(agents, 1).id },
-    { id: "c-4", name: "Bole Trading Store", phone: "+251772100004", type: "shop", credit_limit: 300000, balance: 95000, registered_by_id: pickUser(agents, 1).id },
-    { id: "c-5", name: "Liya Alemayehu", phone: "+251772100005", type: "individual", credit_limit: 80000, balance: 12000, registered_by_id: pickUser(agents, 2).id },
+    { id: "c-1", name: "Addis Mini Mart", phone: "+251772100001", type: "shop", credit_limit: 500000, balance: 180000, status: "approved", registered_by_id: pickUser(agents, 0).id },
+    { id: "c-2", name: "Merkato Supermarket", phone: "+251772100002", type: "supermarket", credit_limit: 1000000, balance: 420000, status: "approved", registered_by_id: pickUser(agents, 0).id },
+    { id: "c-3", name: "Dawit Tadesse", phone: "+251772100003", type: "individual", credit_limit: 100000, balance: 35000, status: "approved", registered_by_id: pickUser(agents, 1).id },
+    { id: "c-4", name: "Bole Trading Store", phone: "+251772100004", type: "shop", credit_limit: 300000, balance: 95000, status: "unapproved", registered_by_id: pickUser(managers, 0).id },
+    { id: "c-5", name: "Liya Alemayehu", phone: "+251772100005", type: "individual", credit_limit: 80000, balance: 12000, status: "approved", registered_by_id: pickUser(agents, 2).id },
   ];
   const C = (i) => clients[i];
 
@@ -393,9 +393,10 @@ export function buildSeedData() {
       { id: "gt-2", dispatch_id: "", manager_id: pickUser(managers, 0).id, manager_name: uname(pickUser(managers, 0)), product_id: P(0).id, product_name: P(0).name, quantity: 100, agent_ids: grpAgentIds, agent_names: grpAgentNames, note: "Northern zone team — rice campaign", date: D(6) },
     ],
     Return: [
-      { id: "ret-1", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, from_user_id: pickUser(agents, 0).id, from_name: uname(pickUser(agents, 0)), from_type: "sales_agent", to_user_id: pickUser(admins, 0).id, to_name: uname(pickUser(admins, 0)), to_type: "admin", product_id: P(0).id, product_name: P(0).name, quantity: 5, reason: "Expired stock returned by client", date: D(4) },
-      { id: "ret-2", dispatch_id: DCH(3).id, dispatch_code: DCH(3).code, from_user_id: pickUser(agents, 1).id, from_name: uname(pickUser(agents, 1)), from_type: "sales_agent", to_user_id: pickUser(managers, 0).id, to_name: uname(pickUser(managers, 0)), to_type: "sales_manager", product_id: P(2).id, product_name: P(2).name, quantity: 8, reason: "Damaged packaging", date: D(2) },
-      { id: "ret-3", dispatch_id: "", from_user_id: pickUser(agents, 2).id, from_name: uname(pickUser(agents, 2)), from_type: "sales_agent", to_user_id: pickUser(admins, 0).id, to_name: uname(pickUser(admins, 0)), to_type: "admin", product_id: P(5).id, product_name: P(5).name, quantity: 3, reason: "Client cancelled order", date: D(0) },
+      { id: "ret-1", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, from_user_id: pickUser(agents, 0).id, from_name: uname(pickUser(agents, 0)), from_type: "sales_agent", to_user_id: "", to_name: "", to_type: "admin", product_id: P(0).id, product_name: P(0).name, quantity: 5, status: "approved", approved_by: uname(pickUser(storeManagers, 0)), approved_date: D(4), reject_reason: "", reason: "Expired stock returned by client", date: D(4) },
+      { id: "ret-2", dispatch_id: DCH(3).id, dispatch_code: DCH(3).code, from_user_id: pickUser(agents, 1).id, from_name: uname(pickUser(agents, 1)), from_type: "sales_agent", to_user_id: "", to_name: "", to_type: "admin", product_id: P(2).id, product_name: P(2).name, quantity: 8, status: "pending", approved_by: "", approved_date: "", reject_reason: "", reason: "Damaged packaging", date: D(2) },
+      { id: "ret-3", dispatch_id: DCH(2).id, dispatch_code: DCH(2).code, from_user_id: pickUser(agents, 2).id, from_name: uname(pickUser(agents, 2)), from_type: "sales_agent", to_user_id: "", to_name: "", to_type: "admin", product_id: P(5).id, product_name: P(5).name, quantity: 3, status: "rejected", approved_by: uname(pickUser(storeManagers, 0)), approved_date: D(0), reject_reason: "Outside the 7-day return window", reason: "Client cancelled order", date: D(0) },
+      { id: "ret-4", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, from_user_id: pickUser(agents, 0).id, from_name: uname(pickUser(agents, 0)), from_type: "sales_agent", to_user_id: "", to_name: "", to_type: "admin", product_id: P(1).id, product_name: P(1).name, quantity: 2, status: "pending", approved_by: "", approved_date: "", reject_reason: "", reason: "Unsold bottles returned at end of day", date: D(1) },
     ],
     ClientPayment: [
       { id: "cp-1", client_id: C(0).id, client_name: C(0).name, amount: 100000, method: "cash", status: "confirmed", dispatch_id: DCH(0).id, dispatch_code: DCH(0).code, date: D(11) },
