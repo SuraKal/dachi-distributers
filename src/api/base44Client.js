@@ -188,7 +188,7 @@ const auth = {
 
 // ---------------- users ----------------
 const users = {
-  createUser: async (phone, role, password, email) => {
+  createUser: async (phone, role, password, email, fullName) => {
     const normalizedPhone = normalizePhone(phone);
     if (!normalizedPhone) throwError("Phone number is required");
     if (!password) throwError("Password is required");
@@ -199,7 +199,7 @@ const users = {
     const user = localStore.create("User", {
       phone: normalizedPhone,
       email: email || undefined,
-      full_name: "",
+      full_name: fullName?.trim() || "",
       role: role || "sales_agent",
       invited: false,
       password,

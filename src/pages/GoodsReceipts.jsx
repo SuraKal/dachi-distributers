@@ -22,165 +22,155 @@ import {
 } from "@/components/ui/table";
 import ProofInput from "@/components/ProofInput";
 import RowActions from "@/components/RowActions";
-import { Plus, ExternalLink, Trash2, Eye } from "lucide-react";
+import {
+  Plus,
+  ExternalLink,
+  Eye,
+  Check,
+  X,
+} from "lucide-react";
 import usePagination, {
   matchesQuery,
 } from "@/components/PaginationControls";
 import SearchInput from "@/components/SearchInput";
 import FilterSelect from "@/components/FilterSelect";
 import BackButton from "@/components/BackButton";
+import { useAuth } from "@/lib/AuthContext";
+import { accessibleDispatches } from "@/lib/dispatchAccess";
+import { notifyStoreManagers, notifyUser } from "@/lib/notify";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const emptyForm = () => ({
-  supplier_id: "",
-  cash_amount: 0,
-  credit_amount: 0,
-  transfer_amount: 0,
-  transfer_reference: "",
+  dispatch_id: "",
+  dispatch_code: "",
+  sale_id: "",
   evidence_url: "",
   date: today(),
-  items: [],
 });
 
 export default function GoodsReceipts() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const role = user?.role || "admin";
+  const canRecord = ["admin", "owner", "store_manager", "sales_manager"].includes(
+    role,
+  );
+  const canApprove = ["admin", "owner", "store_manager"].includes(role);
   const [rows, setRows] = useState([]);
-  const [suppliers, setSuppliers] = useState([]);
-  const [products, setProducts] = useState([]);
+  const [dispatches, setDispatches] = useState([]);
+  const [sales, setSales] = useState([]);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [working, setWorking] = useState(""); // receipt id being approved/rejected
+  const [rejecting, setRejecting] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [viewReceipt, setViewReceipt] = useState(null);
-  const [viewItems, setViewItems] = useState([]);
   const [query, setQuery] = useState("");
-  const [paymentFilter, setPaymentFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const filtered = useMemo(() => {
-    let list = rows.filter((r) =>
+    return rows.filter((r) =>
       matchesQuery(
         r,
-        ["supplier_name", "product_name", "transfer_reference", "date"],
+        ["dispatch_code", "sale_code", "date", "recorded_by"],
         query,
+        { status: statusFilter },
       ),
     );
-    if (paymentFilter) {
-      list = list.filter((r) => (r[`${paymentFilter}_amount`] || 0) > 0);
-    }
-    return list;
-  }, [rows, query, paymentFilter]);
+  }, [rows, query, statusFilter]);
   const { pageItems, Pag } = usePagination(filtered);
 
   const load = async () => {
     setLoading(true);
-    const [r, s, p] = await Promise.all([
+    const [gr, s, d, u] = await Promise.all([
       base44.entities.GoodsReceipt.list("-created_date", 200),
-      base44.entities.Supplier.list(),
-      base44.entities.Product.list(),
+      base44.entities.Sale.list("-created_date", 200),
+      base44.entities.Dispatch.list("-created_date", 200),
+      base44.entities.User.list().catch(() => []),
     ]);
-    setRows(r);
-    setSuppliers(s);
-    setProducts(p);
+    let visible = gr;
+    if (role === "sales_manager") {
+      visible = gr.filter((x) => x.recorded_by_id === user.id);
+    } else if (role === "store_manager") {
+      // A store manager only sees receipts on dispatches they created.
+      const myDispatchCodes = new Set(
+        d
+          .filter(
+            (x) =>
+              x.from_user_id === user.id &&
+              x.from_type === "store_manager",
+          )
+          .map((x) => x.code)
+          .filter(Boolean),
+      );
+      const myDispatchIds = new Set(
+        d
+          .filter(
+            (x) =>
+              x.from_user_id === user.id &&
+              x.from_type === "store_manager",
+          )
+          .map((x) => x.id)
+          .filter(Boolean),
+      );
+      visible = gr.filter(
+        (x) =>
+          myDispatchIds.has(x.dispatch_id) ||
+          myDispatchCodes.has(x.dispatch_code),
+      );
+    }
+    setRows(visible);
+    setSales(s);
+    setDispatches(d);
+    setUsers(u);
     setLoading(false);
   };
   useEffect(() => {
     load();
   }, []);
 
-  const addItem = () =>
-    setForm((f) => ({
-      ...f,
-      items: [...f.items, { product_id: "", quantity: 1, unit_cost: 0 }],
-    }));
-  const updateItem = (i, patch) =>
-    setForm((f) => ({
-      ...f,
-      items: f.items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)),
-    }));
-  const removeItem = (i) =>
-    setForm((f) => ({ ...f, items: f.items.filter((_, idx) => idx !== i) }));
-  const onProductPick = (i, pid) => {
-    const p = products.find((x) => x.id === pid);
-    updateItem(i, { product_id: pid, unit_cost: p?.acquisition_cost || 0 });
-  };
-
-  const openItems = async (r) => {
-    setViewReceipt(r);
-    setViewItems(
-      await base44.entities.GoodsReceiptItem.filter({
-        goods_receipt_id: r.id,
-      }),
-    );
-  };
+  const updateForm = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const save = async () => {
-    if (!form.supplier_id) {
-      toast({ title: "Select a supplier", variant: "destructive" });
-      return;
-    }
-    if (!form.items.length) {
-      toast({ title: "Add at least one product", variant: "destructive" });
-      return;
-    }
-    if (form.items.some((it) => !it.product_id)) {
-      toast({ title: "Every line needs a product", variant: "destructive" });
-      return;
-    }
-    if (Number(form.transfer_amount) > 0 && !form.transfer_reference) {
-      toast({
-        title: "Transfer requires a transaction number",
-        variant: "destructive",
-      });
+    if (!form.evidence_url) {
+      toast({ title: "Add evidence (link or file)", variant: "destructive" });
       return;
     }
     setSaving(true);
     try {
-      const supplier = suppliers.find((s) => s.id === form.supplier_id);
-      const totalQty = form.items.reduce(
-        (s, it) => s + Number(it.quantity || 0),
-        0,
-      );
-      const names = form.items
-        .map((it) => products.find((p) => p.id === it.product_id)?.name)
-        .filter(Boolean);
-
-      const receipt = await base44.entities.GoodsReceipt.create({
-        supplier_id: form.supplier_id,
-        supplier_name: supplier?.name || "",
-        product_id: form.items[0]?.product_id || "",
-        product_name:
-          names.length > 1 ? `${names.length} products` : names[0] || "",
-        quantity: totalQty,
-        unit_cost: 0,
-        cash_amount: Number(form.cash_amount),
-        credit_amount: Number(form.credit_amount),
-        transfer_amount: Number(form.transfer_amount),
-        transfer_reference: form.transfer_reference,
+      const me = user?.full_name || user?.phone || "";
+      const autoApproved = canApprove; // admin/owner/store manager auto-approve
+      await base44.entities.GoodsReceipt.create({
+        dispatch_id: form.dispatch_id || "",
+        dispatch_code: form.dispatch_code || "",
+        sale_id: form.sale_id || "",
+        sale_code: sales.find((s) => s.id === form.sale_id)?.code || "",
         evidence_url: form.evidence_url,
         date: form.date,
+        recorded_by_id: user.id,
+        recorded_by: me,
+        recorded_by_type: role,
+        status: autoApproved ? "approved" : "pending",
+        approved_by: autoApproved ? me : "",
+        approved_date: autoApproved ? today() : "",
+        reject_reason: "",
       });
-
-      for (const it of form.items) {
-        const p = products.find((x) => x.id === it.product_id);
-        await base44.entities.Product.update(it.product_id, {
-          stock_quantity: (p?.stock_quantity || 0) + Number(it.quantity),
-        });
-        await base44.entities.GoodsReceiptItem.create({
-          goods_receipt_id: receipt.id,
-          product_id: it.product_id,
-          product_name: p?.name || "",
-          quantity: Number(it.quantity),
-          unit_cost: Number(it.unit_cost),
-          line_total: Number(it.quantity) * Number(it.unit_cost),
+      if (!autoApproved) {
+        await notifyStoreManagers(users, {
+          type: "goods_receipt_recorded",
+          title: `Goods receipt on ${form.dispatch_code}`,
+          message: `A goods receipt on ${form.dispatch_code} was recorded by ${me} — awaiting your approval.`,
+          dispatch_id: form.dispatch_id,
+          dispatch_code: form.dispatch_code,
         });
       }
-
-      if (Number(form.credit_amount) > 0 && supplier) {
-        await base44.entities.Supplier.update(supplier.id, {
-          payable_balance:
-            (supplier.payable_balance || 0) + Number(form.credit_amount),
-        });
-      }
-      toast({ title: "Receipt recorded" });
+      toast({
+        title: autoApproved
+          ? "Receipt recorded — approved by you"
+          : "Receipt recorded — pending approval",
+      });
       setOpen(false);
       setForm(emptyForm());
       await load();
@@ -188,6 +178,111 @@ export default function GoodsReceipts() {
       setSaving(false);
     }
   };
+
+  const approve = async (r) => {
+    setWorking(r.id);
+    try {
+      await base44.entities.GoodsReceipt.update(r.id, {
+        status: "approved",
+        approved_by: user?.full_name || user?.phone || role,
+        approved_date: today(),
+        reject_reason: "",
+      });
+      if (r.recorded_by_id) {
+        await notifyUser(r.recorded_by_id, {
+          type: "goods_receipt_approved",
+          title: `Receipt approved`,
+          message: `Your goods receipt on ${r.dispatch_code || ""} was approved.`,
+          user_name: r.recorded_by || "",
+          dispatch_id: r.dispatch_id,
+          dispatch_code: r.dispatch_code,
+        });
+      }
+      toast({ title: "Receipt approved" });
+      await load();
+    } catch {
+      toast({ title: "Approval failed", variant: "destructive" });
+    } finally {
+      setWorking("");
+    }
+  };
+
+  const openReject = (r) => {
+    setRejecting(r);
+    setRejectReason("");
+  };
+
+  const reject = async () => {
+    if (!rejecting) return;
+    setWorking(rejecting.id);
+    try {
+      await base44.entities.GoodsReceipt.update(rejecting.id, {
+        status: "rejected",
+        approved_by: user?.full_name || user?.phone || role,
+        approved_date: today(),
+        reject_reason: rejectReason || "Rejected by store manager",
+      });
+      if (rejecting.recorded_by_id) {
+        await notifyUser(rejecting.recorded_by_id, {
+          type: "goods_receipt_rejected",
+          title: `Receipt rejected`,
+          message: `Your goods receipt on ${rejecting.dispatch_code || ""} was rejected. ${rejectReason ? `Reason: ${rejectReason}` : ""}`,
+          user_name: rejecting.recorded_by || "",
+          dispatch_id: rejecting.dispatch_id,
+          dispatch_code: rejecting.dispatch_code,
+        });
+      }
+      toast({ title: "Receipt rejected" });
+      setRejecting(null);
+      setRejectReason("");
+      await load();
+    } catch {
+      toast({ title: "Rejection failed", variant: "destructive" });
+    } finally {
+      setWorking("");
+    }
+  };
+
+  const statusBadge = (r) => {
+    if (r.status === "approved")
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
+          <Check className="h-3 w-3" /> Approved
+        </span>
+      );
+    if (r.status === "rejected")
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+          <X className="h-3 w-3" /> Rejected
+        </span>
+      );
+    return (
+      <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+        Pending
+      </span>
+    );
+  };
+
+  const openItems = async (r) => {
+    setViewReceipt(r);
+  };
+
+  // Dispatches the current user may attach a receipt to. Admins/owners see all;
+  // sales managers can record onto dispatches they manage; store managers can
+  // record onto dispatches they created.
+  const recordableDispatches = useMemo(() => {
+    if (["admin", "owner"].includes(role)) return dispatches;
+    if (role === "sales_manager") {
+      return accessibleDispatches(dispatches, user, { includeClosed: true });
+    }
+    if (role === "store_manager") {
+      return dispatches.filter(
+        (x) =>
+          x.from_user_id === user.id && x.from_type === "store_manager",
+      );
+    }
+    return [];
+  }, [dispatches, role, user]);
 
   return (
     <div>
@@ -198,26 +293,28 @@ export default function GoodsReceipts() {
             Goods Receipts
           </h1>
         </div>
-        <Button onClick={() => setOpen(true)} className="gap-2">
-          <Plus className="h-4 w-4" /> Record Receipt
-        </Button>
+        {canRecord && (
+          <Button onClick={() => setOpen(true)} className="gap-2">
+            <Plus className="h-4 w-4" /> Record Receipt
+          </Button>
+        )}
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search by supplier, product, reference…"
+          placeholder="Search by dispatch, sale, date…"
           noMargin
         />
         <FilterSelect
-          label="Payment"
-          value={paymentFilter}
-          onChange={setPaymentFilter}
+          label="Status"
+          value={statusFilter}
+          onChange={setStatusFilter}
           options={[
-            { value: "cash", label: "Cash" },
-            { value: "credit", label: "Credit" },
-            { value: "transfer", label: "Transfer" },
+            { value: "pending", label: "Pending" },
+            { value: "approved", label: "Approved" },
+            { value: "rejected", label: "Rejected" },
           ]}
         />
       </div>
@@ -227,38 +324,30 @@ export default function GoodsReceipts() {
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
-              <TableHead>Supplier</TableHead>
-              <TableHead>Products</TableHead>
-              <TableHead>Qty</TableHead>
-              <TableHead>Cash</TableHead>
+              <TableHead>Dispatch</TableHead>
+              <TableHead>Sale</TableHead>
+              <TableHead>Recorded By</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Evidence</TableHead>
               <TableHead className="w-10"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="text-center text-muted-foreground py-8"
-                >
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                   Loading…
                 </TableCell>
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="text-center text-muted-foreground py-8"
-                >
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                   No receipts recorded.
                 </TableCell>
               </TableRow>
             ) : filtered.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="text-center text-muted-foreground py-8"
-                >
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                   No results for "{query}".
                 </TableCell>
               </TableRow>
@@ -266,20 +355,73 @@ export default function GoodsReceipts() {
               pageItems.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{r.date}</TableCell>
-                  <TableCell>{r.supplier_name}</TableCell>
-                  <TableCell>{r.product_name}</TableCell>
-                  <TableCell>{r.quantity}</TableCell>
-                  <TableCell>{(r.cash_amount || 0).toLocaleString()}</TableCell>
+                  <TableCell>{r.dispatch_code || "—"}</TableCell>
                   <TableCell>
-                    <RowActions
-                      items={[
-                        {
-                          label: "View details",
-                          icon: <Eye className="h-4 w-4" />,
-                          onClick: () => openItems(r),
-                        },
-                      ]}
-                    />
+                    {sales.find((s) => s.id === r.sale_id)?.client_name ||
+                      r.sale_code ||
+                      "—"}
+                  </TableCell>
+                  <TableCell>
+                    {r.recorded_by || "—"}
+                    <span className="text-xs text-muted-foreground">
+                      {" "}
+                      ({r.recorded_by_type || "—"})
+                    </span>
+                  </TableCell>
+                  <TableCell>{statusBadge(r)}</TableCell>
+                  <TableCell>
+                    {r.evidence_url ? (
+                      <a
+                        href={r.evidence_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-primary underline underline-offset-2"
+                      >
+                        View <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1">
+                      <RowActions
+                        items={[
+                          {
+                            label: "View details",
+                            icon: <Eye className="h-4 w-4" />,
+                            onClick: () => openItems(r),
+                          },
+                        ]}
+                      />
+                      {canApprove && r.status === "pending" ? (
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            disabled={working === r.id}
+                            onClick={() => approve(r)}
+                          >
+                            <Check className="h-4 w-4" />
+                            Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={working === r.id}
+                            onClick={() => openReject(r)}
+                          >
+                            <X className="h-4 w-4" />
+                            Reject
+                          </Button>
+                        </div>
+                      ) : canApprove &&
+                        r.approved_by &&
+                        r.status !== "pending" ? (
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">
+                          by {r.approved_by}
+                        </span>
+                      ) : null}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -295,155 +437,85 @@ export default function GoodsReceipts() {
           <DialogHeader>
             <DialogTitle>Record Goods Receipt</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-4 py-2 max-h-[60vh] overflow-y-auto">
+          <div className="grid gap-4 py-2">
             <div className="grid gap-1.5">
-              <Label>Supplier</Label>
+              <Label>Dispatch</Label>
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                value={form.supplier_id}
-                onChange={(e) =>
-                  setForm({ ...form, supplier_id: e.target.value })
-                }
+                value={form.dispatch_id}
+                disabled={!!form.dispatch_id}
+                onChange={(e) => {
+                  const x = dispatches.find(
+                    (d) => d.id === e.target.value,
+                  );
+                  updateForm({
+                    dispatch_id: e.target.value,
+                    dispatch_code: x?.code || "",
+                    sale_id: "",
+                  });
+                }}
               >
-                <option value="">Select supplier</option>
-                {suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
+                <option value="">Select dispatch</option>
+                {recordableDispatches
+                  .filter(
+                    (x) =>
+                      x.is_closed !== true ||
+                      x.id === (form.dispatch_id || ""),
+                  )
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.code} — {x.product_name || "—"}
+                    </option>
+                  ))}
               </select>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <Label>Products</Label>
-                <Button size="sm" variant="outline" onClick={addItem}>
-                  <Plus className="h-4 w-4" /> Add line
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {form.items.length === 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    No products added yet.
+            <div className="grid gap-1.5">
+              <Label>Related Sale</Label>
+              <select
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                value={form.sale_id}
+                onChange={(e) => updateForm({ sale_id: e.target.value })}
+              >
+                <option value="">Select sale</option>
+                {form.dispatch_id
+                  ? sales
+                      .filter(
+                        (s) =>
+                          s.dispatch_id === form.dispatch_id ||
+                          s.dispatch_code === form.dispatch_code,
+                      )
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.date} — {s.client_name} ({s.product_name})
+                        </option>
+                      ))
+                  : []}
+              </select>
+              {form.dispatch_id &&
+                sales.filter(
+                  (s) =>
+                    s.dispatch_id === form.dispatch_id ||
+                    s.dispatch_code === form.dispatch_code,
+                ).length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No sales found on this dispatch yet.
                   </p>
                 )}
-                {form.items.map((it, i) => (
-                  <div
-                    key={i}
-                    className="grid grid-cols-12 gap-2 items-end rounded-lg border p-2"
-                  >
-                    <div className="col-span-12 md:col-span-6 grid gap-1">
-                      <Label className="text-xs">Product</Label>
-                      <select
-                        className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
-                        value={it.product_id}
-                        onChange={(e) => onProductPick(i, e.target.value)}
-                      >
-                        <option value="">Select</option>
-                        {products.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="col-span-4 md:col-span-2 grid gap-1">
-                      <Label className="text-xs">Qty</Label>
-                      <Input
-                        type="number"
-                        value={it.quantity}
-                        onChange={(e) =>
-                          updateItem(i, { quantity: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className="col-span-4 md:col-span-3 grid gap-1">
-                      <Label className="text-xs">
-                        Unit Cost (auto, editable)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={it.unit_cost}
-                        onChange={(e) =>
-                          updateItem(i, { unit_cost: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className="col-span-4 md:col-span-1">
-                      <button
-                        onClick={() => removeItem(i)}
-                        className="rounded p-2 hover:bg-accent text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
 
-            <div className="rounded-lg border p-3 bg-muted/40">
-              <p className="text-sm font-medium mb-3">
-                Payment Split (total for this receipt)
-              </p>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="grid gap-1.5">
-                  <Label className="text-xs">Cash</Label>
-                  <Input
-                    type="number"
-                    value={form.cash_amount}
-                    onChange={(e) =>
-                      setForm({ ...form, cash_amount: Number(e.target.value) })
-                    }
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label className="text-xs">Credit</Label>
-                  <Input
-                    type="number"
-                    value={form.credit_amount}
-                    onChange={(e) =>
-                      setForm({ ...form, credit_amount: Number(e.target.value) })
-                    }
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label className="text-xs">Transfer</Label>
-                  <Input
-                    type="number"
-                    value={form.transfer_amount}
-                    onChange={(e) =>
-                      setForm({ ...form, transfer_amount: Number(e.target.value) })
-                    }
-                  />
-                </div>
-              </div>
-              {Number(form.transfer_amount) > 0 && (
-                <div className="grid gap-1.5 mt-3">
-                  <Label className="text-xs">
-                    Transfer Transaction Number *
-                  </Label>
-                  <Input
-                    value={form.transfer_reference}
-                    onChange={(e) =>
-                      setForm({ ...form, transfer_reference: e.target.value })
-                    }
-                    placeholder="Bank / mobile money txn number"
-                  />
-                </div>
-              )}
-            </div>
             <ProofInput
               label="Evidence (delivery note / invoice / receipt — link or file)"
               value={form.evidence_url}
-              onChange={(url) => setForm({ ...form, evidence_url: url })}
+              onChange={(url) => updateForm({ evidence_url: url })}
             />
+
             <div className="grid gap-1.5">
               <Label>Date</Label>
               <Input
                 type="date"
                 value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
+                onChange={(e) => updateForm({ date: e.target.value })}
               />
             </div>
           </div>
@@ -466,30 +538,68 @@ export default function GoodsReceipts() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              Receipt Details — {viewReceipt?.supplier_name} ({viewReceipt?.date})
+              Receipt Details — {viewReceipt?.dispatch_code} (
+              {viewReceipt?.date})
             </DialogTitle>
           </DialogHeader>
           <div className="rounded-lg border p-3 bg-muted/40">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-muted-foreground">Credit</p>
+                <p className="text-xs text-muted-foreground">Dispatch</p>
                 <p className="text-sm font-medium">
-                  {(viewReceipt?.credit_amount || 0).toLocaleString()}
+                  {viewReceipt?.dispatch_code || "—"}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Transfer</p>
+                <p className="text-xs text-muted-foreground">Related Sale</p>
                 <p className="text-sm font-medium">
-                  {(viewReceipt?.transfer_amount || 0).toLocaleString()}
+                  {sales.find((s) => s.id === viewReceipt?.sale_id)
+                    ?.client_name ||
+                    viewReceipt?.sale_code ||
+                    "—"}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Ref</p>
+                <p className="text-xs text-muted-foreground">Recorded By</p>
                 <p className="text-sm font-medium">
-                  {viewReceipt?.transfer_reference || "—"}
+                  {viewReceipt?.recorded_by || "—"}
+                  {viewReceipt?.recorded_by_type
+                    ? ` (${viewReceipt.recorded_by_type})`
+                    : ""}
                 </p>
               </div>
+              <div className="flex items-center gap-2">
+                <p className="text-xs text-muted-foreground">Status</p>
+                {viewReceipt && statusBadge(viewReceipt)}
+              </div>
+              {viewReceipt?.status !== "pending" &&
+                viewReceipt?.approved_by && (
+                  <div>
+                    <p className="text-xs text-muted-foreground">
+                      {viewReceipt.status === "approved"
+                        ? "Approved by"
+                        : "Rejected by"}
+                    </p>
+                    <p className="text-sm font-medium">
+                      {viewReceipt.approved_by}
+                      {viewReceipt.approved_date
+                        ? ` — ${viewReceipt.approved_date}`
+                        : ""}
+                    </p>
+                  </div>
+                )}
             </div>
+            {viewReceipt?.status === "rejected" &&
+              viewReceipt?.reject_reason && (
+                <div className="mt-3">
+                  <p className="text-xs text-muted-foreground">
+                    Reject reason
+                  </p>
+                  <p className="text-sm text-red-600">
+                    {viewReceipt.reject_reason}
+                  </p>
+                </div>
+              )}
             <div className="mt-3">
               <p className="text-xs text-muted-foreground">Evidence</p>
               {viewReceipt?.evidence_url ? (
@@ -506,48 +616,41 @@ export default function GoodsReceipts() {
               )}
             </div>
           </div>
-          <p className="text-sm font-medium mt-2">Product Items</p>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Qty</TableHead>
-                  <TableHead>Unit Cost</TableHead>
-                  <TableHead>Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {viewItems.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="text-center text-muted-foreground py-8"
-                    >
-                      No items for this receipt.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  viewItems.map((it) => (
-                    <TableRow key={it.id}>
-                      <TableCell>{it.product_name}</TableCell>
-                      <TableCell>{it.quantity}</TableCell>
-                      <TableCell>
-                        {(it.unit_cost || 0).toLocaleString()}
-                      </TableCell>
-                      <TableCell>
-                        {(it.line_total || 0).toLocaleString()}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Close</Button>
             </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!rejecting} onOpenChange={() => setRejecting(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Reject goods receipt —{" "}
+              {rejecting?.dispatch_code || rejecting?.sale_code || ""}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-1.5 py-2">
+            <Label>Reason (optional)</Label>
+            <Input
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Why is this receipt rejected?"
+            />
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button
+              variant="destructive"
+              onClick={reject}
+              disabled={working === (rejecting?.id || "")}
+            >
+              {working === (rejecting?.id || "") ? "Rejecting…" : "Reject"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

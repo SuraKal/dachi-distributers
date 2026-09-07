@@ -417,13 +417,13 @@ export default function ProductDetail() {
         ))}
       </div>
 
-      <div className="grid gap-6">
-        <section className={tab === "overview" ? "" : "hidden"}>
+      <div className="grid min-w-0 gap-6">
+        <section className={cn("min-w-0", tab === "overview" ? "" : "hidden")}>
           <h2 className="text-lg font-semibold mb-2">
             Dispatches carrying this product ({dispatchRows.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
-            <Table>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <Table className="min-w-[720px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Dispatch</TableHead>
@@ -494,7 +494,7 @@ export default function ProductDetail() {
           </div>
         </section>
 
-        <section className={tab === "sales" ? "" : "hidden"}>
+        <section className={cn("min-w-0", tab === "sales" ? "" : "hidden")}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h2 className="text-lg font-semibold">
               Sales of this product ({salesRows.length})
@@ -506,8 +506,8 @@ export default function ProductDetail() {
               </span>
             </p>
           </div>
-          <div className="rounded-xl border bg-card overflow-x-auto">
-            <Table>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <Table className="min-w-[800px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Sale</TableHead>
@@ -560,12 +560,12 @@ export default function ProductDetail() {
           <pSales.Pag />
         </section>
 
-        <section className={tab === "history" ? "" : "hidden"}>
+        <section className={cn("min-w-0", tab === "history" ? "" : "hidden")}>
           <h2 className="text-lg font-semibold mb-2">
             Stock history ({hist.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
-            <Table>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <Table className="min-w-[680px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>

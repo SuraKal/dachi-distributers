@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { accessibleDispatches, recordsForDispatches } from "@/lib/dispatchAccess";
 
 // Counts of items awaiting attention per nav page.
 // Badges mirror the visibility + action rules used on each page, so a badge
@@ -65,8 +66,21 @@ export function useNavBadges(user, refreshKey) {
           );
         }
 
-        // Client Payments: pending payments awaiting confirmation.
-        const paymentCount = payments.length;
+        const usesAssignedDispatches = ["sales_manager", "sales_agent"].includes(
+          role,
+        );
+        const assignedDispatches = accessibleDispatches(dispatches, user, {
+          includeClosed: true,
+        });
+        const visiblePayments = usesAssignedDispatches
+          ? recordsForDispatches(payments, assignedDispatches)
+          : payments;
+        const visibleSales = usesAssignedDispatches
+          ? recordsForDispatches(sales, assignedDispatches)
+          : sales;
+
+        // Client Payments: pending payments the current role can see.
+        const paymentCount = visiblePayments.length;
 
         // Clients: unapproved clients awaiting approval (admin/owner).
         const clientCount = ["admin", "owner"].includes(role)
@@ -74,7 +88,7 @@ export function useNavBadges(user, refreshKey) {
           : 0;
 
         // Sales: transfer proofs awaiting confirmation.
-        const saleCount = sales.filter(
+        const saleCount = visibleSales.filter(
           (s) => s.transfer_status === "pending",
         ).length;
 

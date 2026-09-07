@@ -30,12 +30,17 @@ import BackButton from "@/components/BackButton";
 import RowActions from "@/components/RowActions";
 import ProofInput from "@/components/ProofInput";
 import { useAuth } from "@/lib/AuthContext";
-import { accessibleDispatches } from "@/lib/dispatchAccess";
+import { accessibleDispatches, recordsForDispatches } from "@/lib/dispatchAccess";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function ClientPayments() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const role = user?.role || "admin";
   const canApprovePayment = ["admin", "owner"].includes(role);
+  const requiresAssignedDispatch = ["sales_manager", "sales_agent"].includes(
+    role,
+  );
   const [searchParams] = useSearchParams();
   const lockedDispatch = searchParams.get("dispatch") || "";
   const [rows, setRows] = useState([]);
@@ -78,7 +83,14 @@ export default function ClientPayments() {
       base44.entities.Client.list(),
       base44.entities.Dispatch.list("-created_date", 200).catch(() => []),
     ]);
-    setRows(p);
+    const assignedDispatches = accessibleDispatches(dis, user, {
+      includeClosed: true,
+    });
+    setRows(
+      requiresAssignedDispatch
+        ? recordsForDispatches(p, assignedDispatches)
+        : p,
+    );
     setClients(c);
     setDispatches(dis);
     setLoading(false);
@@ -87,6 +99,13 @@ export default function ClientPayments() {
   useEffect(() => {
     load();
   }, []);
+
+  const recordableDispatches = useMemo(
+    () => accessibleDispatches(dispatches, user),
+    [dispatches, user],
+  );
+  const canRecordPayment =
+    !requiresAssignedDispatch || recordableDispatches.length > 0;
 
   const appliedDispatch = useMemo(() => {
     if (!lockedDispatch) return null;
@@ -106,6 +125,25 @@ export default function ClientPayments() {
   }, [appliedDispatch, dispatches, lockedDispatch]);
 
   const save = async () => {
+    if (requiresAssignedDispatch && !form.dispatch_id) {
+      toast({
+        title: "Select an assigned dispatch",
+        description: "Payments must be recorded against one of your open dispatches.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (
+      requiresAssignedDispatch &&
+      !recordableDispatches.some((dispatch) => dispatch.id === form.dispatch_id)
+    ) {
+      toast({
+        title: "Dispatch access required",
+        description: "Choose an open dispatch assigned to you.",
+        variant: "destructive",
+      });
+      return;
+    }
     setSaving(true);
     try {
       const client = clients.find((c) => c.id === form.client_id);
@@ -163,7 +201,16 @@ export default function ClientPayments() {
             Client Payments
           </h1>
         </div>
-        <Button onClick={() => setOpen(true)} className="gap-2">
+        <Button
+          onClick={() => setOpen(true)}
+          className="gap-2"
+          disabled={!canRecordPayment}
+          title={
+            !canRecordPayment
+              ? "You need an open assigned dispatch to record a payment."
+              : undefined
+          }
+        >
           <Plus className="h-4 w-4" /> Record Payment
         </Button>
       </div>
@@ -348,12 +395,14 @@ export default function ClientPayments() {
                   });
                 }}
               >
-                <option value="">
-                  {lockedDispatch
-                    ? "Dispatch locked for this payment"
-                    : "No dispatch"}
-                </option>
-                {accessibleDispatches(dispatches, user)
+                {!requiresAssignedDispatch && (
+                  <option value="">
+                    {lockedDispatch
+                      ? "Dispatch locked for this payment"
+                      : "No dispatch"}
+                  </option>
+                )}
+                {recordableDispatches
                   .filter(
                     (x) =>
                       !x.is_closed || x.id === (appliedDispatch?.id || ""),

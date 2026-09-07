@@ -58,7 +58,7 @@ const navItems = [
     label: "Goods Receipts",
     path: "/goods-receipts",
     icon: Boxes,
-    roles: ["admin", "owner", "store_manager"],
+    roles: ["admin", "owner", "store_manager", "sales_manager"],
   },
   {
     label: "Supplier Payments",

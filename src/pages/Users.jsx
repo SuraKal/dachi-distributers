@@ -87,7 +87,7 @@ export default function Users() {
     }
   };
 
-  const sendInvite = async () => {
+  const createUser = async () => {
     setSaving(true);
     try {
       await base44.users.createUser(
@@ -95,12 +95,14 @@ export default function Users() {
         inviteRole.trim(),
         invitePassword.trim(),
         inviteEmail.trim() || undefined,
+        inviteName.trim(),
       );
       toast({
         title: "User created",
-        description: `${invitePhone} — password: ${invitePassword.trim()}`,
+        description: `${inviteName.trim() || invitePhone} — password: ${invitePassword.trim()}`,
       });
       setInviteOpen(false);
+      setInviteName("");
       setInvitePhone("");
       setInviteEmail("");
       setInvitePassword("password123");
@@ -138,6 +140,8 @@ export default function Users() {
                 <Label>Full name</Label>
                 <input
                   className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
+                  value={inviteName}
+                  onChange={(e) => setInviteName(e.target.value)}
                   placeholder="e.g. Abebe Agent"
                 />
               </div>
@@ -189,7 +193,7 @@ export default function Users() {
             </div>
             <DialogFooter>
               <Button
-                onClick={sendInvite}
+                onClick={createUser}
                 disabled={saving || !invitePhone.trim()}
               >
                 {saving ? "Creating…" : "Create user"}
@@ -281,8 +285,8 @@ export default function Users() {
       <Pag />
 
       <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-        <ShieldCheck className="h-4 w-4" /> Invited users appear here after they
-        accept the invite and set a password — then assign their role.
+        <ShieldCheck className="h-4 w-4" /> Administrators create user accounts
+        directly and assign the password before sharing the login credentials.
       </p>
     </div>
   );

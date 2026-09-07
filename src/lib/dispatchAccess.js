@@ -16,3 +16,17 @@ export function accessibleDispatches(dispatches, user, { includeClosed = false }
     (d) => (!d.is_closed || includeClosed) && canAccessDispatch(d, user),
   );
 }
+
+// Matches sales, payments, returns, and other records to a dispatch list. Some
+// older records only carry a dispatch code, so support both identifiers.
+export function recordsForDispatches(records, dispatches) {
+  const dispatchIds = new Set((dispatches || []).map((d) => d.id).filter(Boolean));
+  const dispatchCodes = new Set(
+    (dispatches || []).map((d) => d.code).filter(Boolean),
+  );
+
+  return (records || []).filter(
+    (record) =>
+      dispatchIds.has(record.dispatch_id) || dispatchCodes.has(record.dispatch_code),
+  );
+}

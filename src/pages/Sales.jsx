@@ -31,6 +31,7 @@ import SearchInput from "@/components/SearchInput";
 import FilterSelect from "@/components/FilterSelect";
 import BackButton from "@/components/BackButton";
 import RowActions from "@/components/RowActions";
+import { accessibleDispatches, recordsForDispatches } from "@/lib/dispatchAccess";
 
 const statusColor = {
   pending: "bg-amber-100 text-amber-800",
@@ -130,7 +131,15 @@ export default function Sales() {
       base44.entities.SaleItem.list("-created_date", 500).catch(() => []),
       base44.entities.Return.list("-created_date", 500).catch(() => []),
     ]);
-    setRows(isAgent ? s.filter((r) => r.seller_name === myName) : s);
+    const usesAssignedDispatches = isAgent || isManager;
+    const assignedDispatches = accessibleDispatches(dis, user, {
+      includeClosed: true,
+    });
+    setRows(
+      usesAssignedDispatches
+        ? recordsForDispatches(s, assignedDispatches)
+        : s,
+    );
     setClients(c);
     setProducts(p);
     setDistributors(d);
@@ -140,9 +149,9 @@ export default function Sales() {
     setReturnItems(ri);
     setDispatches(
       isAgent
-        ? dis.filter((x) => (x.agent_ids || "").split(",").includes(user.id))
+        ? assignedDispatches
         : isManager
-          ? dis.filter((x) => x.manager_id === user.id)
+          ? assignedDispatches
           : role === "store_manager"
             ? dis.filter((x) => x.from_user_id === user.id)
             : dis,
@@ -175,6 +184,9 @@ export default function Sales() {
     () => dispatches.filter((x) => !x.is_closed && x.product_name && canSeeDispatch(x)),
     [dispatches, role, user],
   );
+  const requiresAssignedDispatch = isAgent || isManager;
+  const canRecordAssignedSale =
+    !requiresAssignedDispatch || usableDispatches.length > 0;
 
   const dispatchProductMap = useMemo(() => {
     const map = {};
@@ -305,9 +317,12 @@ export default function Sales() {
   const isDistributorSale = form.seller_type === "individual_distributor";
 
   const computeDraft = () => {
-    if (role === "store_manager" && !form.dispatch_id) {
+    if (
+      ["store_manager", "sales_manager", "sales_agent"].includes(role) &&
+      !form.dispatch_id
+    ) {
       toast({
-        title: "Select one of your dispatches first",
+        title: "Select one of your assigned dispatches first",
         description: "Dispatch, products and seller are all derived from the dispatch you choose.",
         variant: "destructive",
       });
@@ -512,7 +527,16 @@ export default function Sales() {
           <h1 className="text-2xl font-semibold tracking-tight">Sales</h1>
         </div>
         {canRecord && (
-          <Button onClick={openSale} className="gap-2">
+          <Button
+            onClick={openSale}
+            className="gap-2"
+            disabled={!canRecordAssignedSale}
+            title={
+              !canRecordAssignedSale
+                ? "You need an open assigned dispatch to record a sale."
+                : undefined
+            }
+          >
             <Plus className="h-4 w-4" /> Record Sale
           </Button>
         )}
@@ -670,7 +694,7 @@ export default function Sales() {
           {step === 1 && (
           <div className="grid gap-4 py-2 max-h-[65vh] overflow-y-auto">
             <div className="grid gap-1.5">
-              <Label>Dispatch {!isAgent && isManager ? "" : "(required)"}</Label>
+              <Label>Dispatch {requiresAssignedDispatch ? "(required)" : ""}</Label>
               <select
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                 value={form.dispatch_id}

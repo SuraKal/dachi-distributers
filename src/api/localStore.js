@@ -5,7 +5,7 @@ import { buildSeedData } from "./seedData";
 
 const STORAGE_KEY = "distributor_local_db_v1";
 const CREDENTIALS_KEY = "distributor_credentials_v1";
-const VERSION = 16;
+const VERSION = 19;
 
 let db = null;
 let idCounters = {};

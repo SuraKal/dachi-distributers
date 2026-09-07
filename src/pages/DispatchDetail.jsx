@@ -632,8 +632,8 @@ export default function DispatchDetail() {
         ))}
       </div>
 
-      <div className="grid gap-6">
-        <section className={tab === "ledger" ? "" : "hidden"}>
+      <div className="grid min-w-0 gap-6">
+        <section className={cn("min-w-0", tab === "ledger" ? "" : "hidden")}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h2 className="text-lg font-semibold">
               Products & stock ledger ({ledger.length})
@@ -652,11 +652,11 @@ export default function DispatchDetail() {
               to store managers automatically.
             </p>
           )}
-          <div className="rounded-xl border bg-card overflow-x-auto">
-            <Table>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <Table className="min-w-[720px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Product</TableHead>
+                  <TableHead className="min-w-40">Product</TableHead>
                   <TableHead>Unit</TableHead>
                   <TableHead className="text-right">Dispatched</TableHead>
                   <TableHead className="text-right">Sold</TableHead>
@@ -678,7 +678,7 @@ export default function DispatchDetail() {
                 ) : (
                   ledger.map((it, i) => (
                     <TableRow key={it.id || i}>
-                      <TableCell className="font-medium">
+                      <TableCell className="max-w-52 break-words font-medium">
                         {it.product_name}
                       </TableCell>
                       <TableCell>{it.unit || "—"}</TableCell>
@@ -707,7 +707,7 @@ export default function DispatchDetail() {
                           </span>
                         ) : null}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="min-w-44">
                         {canValidate ? (
                           <label className="flex items-center gap-2 text-sm">
                             <input
@@ -743,12 +743,12 @@ export default function DispatchDetail() {
           </div>
         </section>
 
-        <section className={tab === "sales" ? "" : "hidden"}>
+        <section className={cn("min-w-0", tab === "sales" ? "" : "hidden")}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Sales ({sales.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
-            <Table>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <Table className="min-w-[640px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Code</TableHead>
@@ -790,12 +790,12 @@ export default function DispatchDetail() {
           <pSales.Pag />
         </section>
 
-        <section className={tab === "returns" ? "" : "hidden"}>
+        <section className={cn("min-w-0", tab === "returns" ? "" : "hidden")}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Returns ({returns.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
-            <Table>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <Table className="min-w-[640px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
@@ -833,12 +833,12 @@ export default function DispatchDetail() {
           <pReturns.Pag />
         </section>
 
-        <section className={tab === "disputes" ? "" : "hidden"}>
+        <section className={cn("min-w-0", tab === "disputes" ? "" : "hidden")}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Disputes ({disputes.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
-            <Table>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <Table className="min-w-[640px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Code</TableHead>
@@ -876,12 +876,12 @@ export default function DispatchDetail() {
           <pDisputes.Pag />
         </section>
 
-        <section className={tab === "groups" ? "" : "hidden"}>
+        <section className={cn("min-w-0", tab === "groups" ? "" : "hidden")}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Group Movements ({groupMovements.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
-            <Table>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <Table className="min-w-[640px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
@@ -919,12 +919,12 @@ export default function DispatchDetail() {
           <pGroupMovements.Pag />
         </section>
 
-        <section className={tab === "payments" ? "" : "hidden"}>
+        <section className={cn("min-w-0", tab === "payments" ? "" : "hidden")}>
           <h2 className="text-lg font-semibold mb-2">
             Linked Payments ({payments.length})
           </h2>
-          <div className="rounded-xl border bg-card overflow-x-auto">
-            <Table>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <Table className="min-w-[640px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>

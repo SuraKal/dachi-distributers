@@ -118,7 +118,7 @@ const AuthenticatedApp = () => {
           <Route
             path="/goods-receipts"
             element={
-              <RoleRoute roles={["admin", "owner", "store_manager"]}>
+              <RoleRoute roles={["admin", "owner", "store_manager", "sales_manager"]}>
                 <GoodsReceipts />
               </RoleRoute>
             }

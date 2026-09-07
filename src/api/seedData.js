@@ -372,16 +372,12 @@ export function buildSeedData() {
     Client: clients,
     IndividualDistributor: distributors,
     GoodsReceipt: [
-      { id: "gr-1", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(0).id, product_name: P(0).name, quantity: 200, unit_cost: P(0).acquisition_cost, cash_amount: Math.round(P(0).acquisition_cost * 200 * (2 / 3)), credit_amount: P(0).acquisition_cost * 200 - Math.round(P(0).acquisition_cost * 200 * (2 / 3)), transfer_amount: 0, evidence_url: P(0).image_url, date: D(20) },
-      { id: "gr-2", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(1).id, product_name: P(1).name, quantity: 150, unit_cost: P(1).acquisition_cost, cash_amount: 0, credit_amount: 0, transfer_amount: P(1).acquisition_cost * 150, transfer_reference: "TXN-GR-8821", evidence_url: P(1).image_url, date: D(18) },
-      { id: "gr-3", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(2).id, product_name: P(2).name, quantity: 300, unit_cost: P(2).acquisition_cost, cash_amount: Math.round(P(2).acquisition_cost * 300 * (2 / 3)), credit_amount: P(2).acquisition_cost * 300 - Math.round(P(2).acquisition_cost * 300 * (2 / 3)), transfer_amount: 0, evidence_url: P(2).image_url, date: D(15) },
-      { id: "gr-4", supplier_id: "sup-1", supplier_name: suppliers[0].name, product_id: P(4).id, product_name: P(4).name, quantity: 120, unit_cost: P(4).acquisition_cost, cash_amount: 0, credit_amount: 0, transfer_amount: P(4).acquisition_cost * 120, transfer_reference: "TXN-GR-9032", evidence_url: P(4).image_url, date: D(10) },
+      { id: "gr-1", dispatch_id: sales[1].dispatch_id, dispatch_code: sales[1].dispatch_code, sale_id: sales[1].id, sale_code: sales[1].code, evidence_url: P(1).image_url, date: D(18), recorded_by_id: pickUser(storeManagers, 0).id, recorded_by: uname(pickUser(storeManagers, 0)), recorded_by_type: "store_manager", status: "approved", approved_by: uname(pickUser(storeManagers, 0)), approved_date: D(18), reject_reason: "" },
+      { id: "gr-2", dispatch_id: sales[6].dispatch_id, dispatch_code: sales[6].dispatch_code, sale_id: sales[6].id, sale_code: sales[6].code, evidence_url: P(4).image_url, date: D(10), recorded_by_id: pickUser(managers, 0).id, recorded_by: uname(pickUser(managers, 0)), recorded_by_type: "sales_manager", status: "pending", approved_by: "", approved_date: "", reject_reason: "" },
     ],
     GoodsReceiptItem: [
-      { id: "gri-1", goods_receipt_id: "gr-1", product_id: P(0).id, product_name: P(0).name, quantity: 200, unit_cost: P(0).acquisition_cost, line_total: P(0).acquisition_cost * 200 },
-      { id: "gri-2", goods_receipt_id: "gr-2", product_id: P(1).id, product_name: P(1).name, quantity: 150, unit_cost: P(1).acquisition_cost, line_total: P(1).acquisition_cost * 150 },
-      { id: "gri-3", goods_receipt_id: "gr-3", product_id: P(2).id, product_name: P(2).name, quantity: 300, unit_cost: P(2).acquisition_cost, line_total: P(2).acquisition_cost * 300 },
-      { id: "gri-4", goods_receipt_id: "gr-4", product_id: P(4).id, product_name: P(4).name, quantity: 120, unit_cost: P(4).acquisition_cost, line_total: P(4).acquisition_cost * 120 },
+      { id: "gri-1", goods_receipt_id: "gr-1", sale_id: sales[1].id, product_id: sales[1].product_id, product_name: sales[1].product_name, quantity: sales[1].quantity, unit_cost: P(1).acquisition_cost, line_total: P(1).acquisition_cost * sales[1].quantity },
+      { id: "gri-2", goods_receipt_id: "gr-2", sale_id: sales[6].id, product_id: sales[6].product_id, product_name: sales[6].product_name, quantity: sales[6].quantity, unit_cost: P(4).acquisition_cost, line_total: P(4).acquisition_cost * sales[6].quantity },
     ],
     SupplierPayment: [
       { id: "sp-1", supplier_id: "sup-1", supplier_name: suppliers[0].name, amount: 400000, method: "cash", note: "Partial settlement", date: D(14) },

@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import BestSellersCarousel from "@/components/BestSellersCarousel";
+import { accessibleDispatches, recordsForDispatches } from "@/lib/dispatchAccess";
 import {
   Truck,
   Package,
@@ -63,6 +64,7 @@ export default function Dashboard() {
           receipts,
           returns,
           saleItems,
+          dispatches,
         ] = await Promise.all([
           base44.entities.Supplier.list(),
           base44.entities.Product.list(),
@@ -73,10 +75,27 @@ export default function Dashboard() {
           base44.entities.GoodsReceipt.list("-created_date", 200),
           base44.entities.Return.list("-created_date", 200),
           base44.entities.SaleItem.list("-created_date", 2000).catch(() => []),
+          base44.entities.Dispatch.list("-created_date", 200).catch(() => []),
         ]);
 
+        const usesAssignedDispatches = ["sales_manager", "sales_agent"].includes(
+          role,
+        );
+        const assignedDispatches = accessibleDispatches(dispatches, user, {
+          includeClosed: true,
+        });
+        const visibleSales = usesAssignedDispatches
+          ? recordsForDispatches(sales, assignedDispatches)
+          : sales;
+        const visiblePayments = usesAssignedDispatches
+          ? recordsForDispatches(payments, assignedDispatches)
+          : payments;
+        const visibleReturns = usesAssignedDispatches
+          ? recordsForDispatches(returns, assignedDispatches)
+          : returns;
+
         const confirmedSaleIds = new Set(
-          (sales || [])
+          (visibleSales || [])
             .filter((s) => s.confirmation_status === "confirmed")
             .map((s) => s.id),
         );
@@ -96,12 +115,7 @@ export default function Dashboard() {
             .map((x, i) => ({ ...x, rank: i + 1 })),
         );
 
-        const mySales =
-          role === "sales_agent"
-            ? sales.filter(
-                (s) => s.seller_name === (user?.full_name || user?.phone),
-              )
-            : sales;
+        const mySales = visibleSales;
 
         const totalPayable = suppliers.reduce(
           (s, x) => s + (x.payable_balance || 0),
@@ -134,9 +148,9 @@ export default function Dashboard() {
           openDisputes,
           pendingTransfers,
           receipts: receipts.length,
-          payments: payments.length,
+          payments: visiblePayments.length,
           sales: mySales.length,
-          returns: returns.length,
+          returns: visibleReturns.length,
         });
       } finally {
         setLoading(false);
@@ -157,7 +171,7 @@ export default function Dashboard() {
       value: stats.totalStock || 0,
       icon: Boxes,
       to: "/products",
-      roles: ["admin", "owner", "sales_manager", "store_manager"],
+      roles: ["admin", "owner", "store_manager"],
     },
     {
       label: "Clients",
@@ -199,7 +213,7 @@ export default function Dashboard() {
       value: stats.receipts || 0,
       icon: Package,
       to: "/goods-receipts",
-      roles: ["admin", "owner", "store_manager"],
+      roles: ["admin", "owner", "store_manager", "sales_manager"],
     },
     {
       label: "Returns",
@@ -213,7 +227,7 @@ export default function Dashboard() {
       value: stats.payments || 0,
       icon: Wallet,
       to: "/client-payments",
-      roles: ["admin", "owner", "sales_manager"],
+      roles: ["admin", "owner", "sales_manager", "sales_agent"],
     },
     {
       label: "Open Disputes",
